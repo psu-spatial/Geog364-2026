@@ -229,7 +229,7 @@ rnorm(n = 5, mean = 10, sd = 2)
 ```
 
 ```
-## [1]  9.61663 11.90311  9.60937 11.66934 10.87932
+## [1]  8.491539 11.350364 10.780660  9.728525 10.562106
 ```
 
 Here we have told R: to randomly select `5` values from a normal distribution that has a mean of `10`, and a standard deviation of `2`.
@@ -324,7 +324,7 @@ round(rnorm(n = 5, mean = 10, sd = 2), digits=3)
 ```
 
 ```
-## [1]  9.953 10.701 10.621 10.918  9.131
+## [1]  6.707  6.417 11.106 11.818  7.931
 ```
 
 <br>

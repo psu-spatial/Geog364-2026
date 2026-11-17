@@ -1,0 +1,49 @@
+---
+title: "Lab 5"
+author: "hlg5155"
+date: "`r Sys.Date()`"
+output:
+  rmdformats::material:
+    highlight: kate
+---
+
+# Set-up
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(cache = TRUE, message=FALSE, error=FALSE)
+```
+
+## Libraries
+
+```{r}
+
+# Load required packages. 
+# YOU NEED TO RUN THIS CODE CHUNK EVERY TIME YOU OPEN R-STUDIO
+# Remember to install any that you don't have using the app-store
+
+library(tidyverse)        # Data processing 
+library(knitr)            # Knitting
+library(ggplot2)          # Plotting
+library(terra)            # Spatial: rasters
+library(sf)               # Spatial: vectors
+library(tmap)             # Mapping 
+library(osrm)             # NEW! Open Street map distances
+library(tidygeocoder)     # NEW! Get points from addresses
+
+```
+
+------------------------------------------------------------------------
+
+# In-Class: Distances
+
+Your answers
+
+Remember to add subheadings!
+
+------------------------------------------------------------------------
+
+# Homework: Spatial weights
+
+Your answers
+
+Remember to add subheadings!

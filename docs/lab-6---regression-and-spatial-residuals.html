@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Lab 6 - Regression and spatial residuals | R code example</title>
+<meta name="author" content="Dr Helen Greatrex">
+<meta name="description" content="/* ── Smaller code font─────────────────────────────── */ code {  font-size: 0.95em; /* inline code */ } pre code {  font-size: 0.9em; /* block code chunks */ } /* ── Default accordion (blue)...">
+<meta name="generator" content="bookdown 0.47 with bs4_book()">
+<meta property="og:title" content="Lab 6 - Regression and spatial residuals | R code example">
+<meta property="og:type" content="book">
+<meta property="og:url" content="https://psu-spatial.github.io/Geog364-2026/lab-6---regression-and-spatial-residuals.html">
+<meta property="og:description" content="/* ── Smaller code font─────────────────────────────── */ code {  font-size: 0.95em; /* inline code */ } pre code {  font-size: 0.9em; /* block code chunks */ } /* ── Default accordion (blue)...">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Lab 6 - Regression and spatial residuals | R code example">
+<meta name="twitter:description" content="/* ── Smaller code font─────────────────────────────── */ code {  font-size: 0.95em; /* inline code */ } pre code {  font-size: 0.9em; /* block code chunks */ } /* ── Default accordion (blue)...">
+<!-- JS --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://kit.fontawesome.com/6ecbd6c532.js" crossorigin="anonymous"></script><script src="libs/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link href="libs/bootstrap-4.6.0/bootstrap.min.css" rel="stylesheet">
+<script src="libs/bootstrap-4.6.0/bootstrap.bundle.min.js"></script><script src="libs/bs3compat-0.12.0/transition.js"></script><script src="libs/bs3compat-0.12.0/tabs.js"></script><script src="libs/bs3compat-0.12.0/bs3compat.js"></script><link href="libs/bs4_book-1.0.0/bs4_book.css" rel="stylesheet">
+<script src="libs/bs4_book-1.0.0/bs4_book.js"></script><script src="libs/kePrint-0.0.1/kePrint.js"></script><link href="libs/lightable-0.0.1/lightable.css" rel="stylesheet">
+<link href="libs/vembedr-0.1.5/css/vembedr.css" rel="stylesheet">
+<link href="libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="libs/htmlwidgets-1.6.4/htmlwidgets.js"></script><script src="libs/plotly-binding-4.12.1/plotly.js"></script><script src="libs/typedarray-0.1/typedarray.min.js"></script><link href="libs/crosstalk-1.2.2/css/crosstalk.min.css" rel="stylesheet">
+<script src="libs/crosstalk-1.2.2/js/crosstalk.min.js"></script><link href="libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="libs/plotly-main-2.25.2/plotly-latest.min.js"></script><link href="libs/leaflet-1.3.1/leaflet.css" rel="stylesheet">
+<script src="libs/leaflet-1.3.1/leaflet.js"></script><link href="libs/leafletfix-1.0.0/leafletfix.css" rel="stylesheet">
+<script src="libs/proj4-2.6.2/proj4.min.js"></script><script src="libs/Proj4Leaflet-1.0.1/proj4leaflet.js"></script><link href="libs/rstudio_leaflet-1.3.1/rstudio_leaflet.css" rel="stylesheet">
+<script src="libs/leaflet-binding-2.2.3/leaflet.js"></script><script src="libs/leaflet-providers-3.0.0/leaflet-providers.js"></script><script src="libs/leaflet-providers-plugin-2.2.3/leaflet-providers-plugin.js"></script><script src="libs/clipboard-0.0.1/setClipboardText.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- CSS --><style type="text/css">
+    
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  </style>
+</head>
+<body data-spy="scroll" data-target="#toc">
+
+<div class="container-fluid">
+<div class="row">
+  <header class="col-sm-12 col-lg-3 sidebar sidebar-book"><a class="sr-only sr-only-focusable" href="#content">Skip to main content</a>
+
+    <div class="d-flex align-items-start justify-content-between">
+      <h1>
+        <a href="index.html" title="">R code example</a>
+      </h1>
+      <button class="btn btn-outline-primary d-lg-none ml-2 mt-1" type="button" data-toggle="collapse" data-target="#main-nav" aria-expanded="true" aria-controls="main-nav"><i class="fas fa-bars"></i><span class="sr-only">Show table of contents</span></button>
+    </div>
+
+    <div id="main-nav" class="collapse-lg">
+      <form role="search">
+        <input id="search" class="form-control" type="search" placeholder="Search" aria-label="Search">
+</form>
+
+      <nav aria-label="Table of contents"><h2>Table of contents</h2>
+        <ul class="book-toc list-unstyled">
+<li><a class="" href="index.html">Welcome to GEOG-364!</a></li>
+<li><a class="" href="FAQ.html">Course FAQ</a></li>
+<li><a class="" href="Help.html">HELP!</a></li>
+<li><a class="" href="WhatIsR.html">What are R and R-Studio?</a></li>
+<li><a class="" href="Setup_Desktop.html">Installing R/R-Studio</a></li>
+<li><a class="" href="Setup_UpdateDesktop.html">Updating R/R-Studio</a></li>
+<li><a class="" href="Setup_Online.html">Posit Cloud Online</a></li>
+<li class="book-part">.</li>
+<li class="book-part">LAB INSTRUCTIONS</li>
+<li><a class="" href="Lab_2.html">Homework 2</a></li>
+<li><a class="" href="Lab_3.html">Homework 3</a></li>
+<li><a class="" href="Project1.html">Project 1</a></li>
+<li><a class="" href="Lab_4B.html">Homework 4</a></li>
+<li><a class="" href="Lab_5.html">Homework 5</a></li>
+<li><a class="" href="project-2---improved-instructions.html">Project 2 - IMPROVED INSTRUCTIONS</a></li>
+<li><a class="" href="Project2.html">Project 2</a></li>
+<li><a class="active" href="lab-6---regression-and-spatial-residuals.html">Lab 6 - Regression and spatial residuals</a></li>
+<li class="book-part">.</li>
+<li class="book-part">TUTORIALS</li>
+<li><a class="" href="T1_Projects.html"><span class="header-section-number">1</span> Projects/Starting each lab</a></li>
+<li><a class="" href="T2_Libraries.html"><span class="header-section-number">2</span> Libraries/Packages</a></li>
+<li><a class="" href="T3_Markdown.html"><span class="header-section-number">3</span> R-Markdown</a></li>
+<li><a class="" href="T4_Coding.html"><span class="header-section-number">4</span> Coding</a></li>
+<li><a class="" href="T4_ReadingData.html"><span class="header-section-number">5</span> Reading in data</a></li>
+<li><a class="" href="T5_Summarising.html"><span class="header-section-number">6</span> Summarising Data</a></li>
+<li><a class="" href="T6B_MissingData.html"><span class="header-section-number">7</span> Missing Data In Depth</a></li>
+<li><a class="" href="T6_plots.html"><span class="header-section-number">8</span> Plots</a></li>
+<li><a class="" href="T8_Wrangle.html"><span class="header-section-number">9</span> Data Filtering</a></li>
+<li><a class="" href="probability-distributions.html"><span class="header-section-number">10</span> Probability distributions</a></li>
+<li><a class="" href="correlation.html"><span class="header-section-number">11</span> Correlation</a></li>
+<li><a class="" href="T5_VectorSpatial.html"><span class="header-section-number">12</span> Spatial data</a></li>
+<li><a class="" href="T13_Maps.html"><span class="header-section-number">13</span> Making maps</a></li>
+<li><a class="" href="T14_Autocorrelation.html"><span class="header-section-number">14</span> Autocorrelation</a></li>
+<li><a class="" href="T15_Autocorrelation.html"><span class="header-section-number">15</span> Dr G’s Autocorrelation Tutorial</a></li>
+</ul>
+
+        <div class="book-extra">
+          
+        </div>
+      </nav>
+</div>
+  </header><main class="col-sm-12 col-md-9 col-lg-7" id="content"><div id="lab-6---regression-and-spatial-residuals" class="section level1 unnumbered">
+<h1>Lab 6 - Regression and spatial residuals<a class="anchor" aria-label="anchor" href="#lab-6---regression-and-spatial-residuals"><i class="fas fa-link"></i></a>
+</h1>
+<style type="text/css">
+/* ── Smaller code font─────────────────────────────── */
+
+code {
+  font-size: 0.95em; /* inline code */
+}
+pre code {
+  font-size: 0.9em; /* block code chunks */
+}
+
+/* ── Default accordion (blue) ─────────────────────────────── */
+body {
+  counter-reset: li; /* initialize counter named li */
+}
+
+h1 {
+  font-family:Arial, Helvetica, sans-serif;
+  font-weight: bold;
+  margin-top: 20px;
+}
+
+h2 {
+  font-family:Arial, Helvetica, sans-serif;
+  margin-top: 20px;
+}
+
+h3 {
+  font-family:Arial, Helvetica, sans-serif;
+  font-weight: bold;
+}
+
+
+/* ── Default accordion (blue) ─────────────────────────────── */
+details {
+  border: 1px solid #1d91c0;
+  border-radius: 6px;
+  margin: 1.5em 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #FAFAFA;
+  padding: 0;
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.05);
+}
+
+summary {
+  display: block;
+  padding: 7px 10px;
+  font-size: .95em;
+  color: #0f2c4d;
+  background: rgba(34,94,168,0.1);
+  border-bottom: 2px solid #225ea8;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+summary:hover {
+  background-color: rgba(34,94,168,0.2);
+}
+
+summary:focus-visible {
+  outline: 2px solid #1d91c0;
+  outline-offset: 2px;
+}
+
+/* ── Help accordion (amber variant) ─────────────────────────────── */
+/* ── Help accordion (purple variant) ─────────────────────────────── */
+details.help {
+  border: 1px solid #6A4C93; /* violet border */
+}
+
+details.help summary {
+  color: #36264B;                           /* darker violet text */
+  background: rgba(138,109,181,0.35);       /* violet background */
+  border-bottom: 2px solid #6A4C93;
+  font-size: .95em;
+}
+
+details.help summary:hover {
+  background-color: rgba(138,109,181,0.5);  /* stronger violet on hover */
+}
+
+details.help summary:focus-visible {
+  outline: 2px solid #6A4C93;
+  outline-offset: 2px;
+}
+
+/* Body wrapper (shared by all accordions) */
+.details-body {
+  padding: 12px 16px;
+  background-color: #FFFFFF;
+  color: #1A1A1A;
+}
+
+.details-body > :first-child { margin-top: 0; }
+.details-body > :last-child  { margin-bottom: 0; }
+
+.details-body p { margin: 0.5em 0 0.25em; }
+.details-body p + ul { margin-top: 0; }
+
+.details-body ul {
+  padding-left: 1.5em;
+  margin: 0 0 0.5em;
+  list-style-position: outside;
+}
+
+.details-body ul li { margin-bottom: 0.3em; }
+
+
+/* ── Section heading ─────────────────────────────────────────────── */
+
+.help-heading {
+  border-bottom:2px solid #000;
+  background:rgba(138, 109, 181, 0.35);
+  color: #000  ;
+  padding: 6px 12px;
+  border-radius: 4px;
+  margin-top: 1.5em;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1em;
+}
+
+.lab-section-heading {
+  border-bottom:2px solid #317EAC;
+  background:rgba(49, 126, 172, 0.1);
+  color: #000  ;
+  padding: 6px 12px;
+  border-radius: 4px;
+  margin-top: 1.5em;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* ── Exercise format ─────────────────────────────────────────────── */
+
+ol {
+  margin-left:0; /* Remove the default left margin */
+    padding-left:0; /* Remove the default left padding */
+}
+ol > li {
+  position:relative; /* Create a positioning context */
+    margin:0 0 10px 2em; /* Give each list item a left margin to make room for the numbers */
+    padding:10px 80px; /* Add some spacing around the content */
+    list-style:none; /* Disable the normal item numbering */
+    border-top:2px solid #317EAC;
+  background:rgba(49, 126, 172, 0.1);
+}
+ol > li:before {
+  content:"Exercise " counter(li); /* Use the counter as content */
+    counter-increment:li; /* Increment the counter by 1 */
+    /* Position and style the number */
+    position:absolute;
+  top:-2px;
+  left:-2em;
+  -moz-box-sizing:border-box;
+  -webkit-box-sizing:border-box;
+  box-sizing:border-box;
+  width:7em;
+  /* Some space between the number and the content in browsers that support
+  generated content but not positioning it (Camino 2 is one example) */
+    margin-right:8px;
+  padding:4px;
+  border-top:2px solid #317EAC;
+  color:#fff;
+    background:#317EAC;
+    font-weight:bold;
+  font-family:"Helvetica Neue", Arial, sans-serif;
+  text-align:center;
+}
+li ol,
+li ul {margin-top:6px;}
+ol ol li:last-child {margin-bottom:0;}
+
+.oyo ul {
+  list-style-type:decimal;
+}
+
+hr {
+  border: 1px solid #357FAA;
+}
+
+
+/* ── Boxes and colors ─────────────────────────────────────────────── */
+
+
+div#boxedtext {
+background-color: rgba(86, 155, 189, 0.2);
+padding: 20px;
+margin-bottom: 20px;
+}
+
+
+div#boxgreen {
+  margin-top: 20px;
+  margin-bottom: 20px;
+  color: #000; /* darker, but still in the a1dab4 hue family */
+  border: 2px solid #3B7F5B;
+  padding: 10px 10px;
+  background-color: rgba(161, 218, 180, 0.35);
+  border-radius: 5px;
+}
+
+div#boxteal {
+  margin-top: 30px;
+  margin-bottom: 30px;
+  color: #1B6E77; /* deeper tone of #41b6c4 */
+  border: 1px solid #1B6E77;
+  padding: 10px 10px;
+  background-color: rgba(65, 182, 196, 0.35);
+  border-radius: 5px;
+}
+
+div#boxblue {
+  margin-top: 30px;
+  margin-bottom: 30px;
+  color: #225ea8;
+  border: 1px solid #225ea8;
+  padding: 10px 10px;
+  background-color: rgba(34, 94, 168, 0.2);
+  border-radius: 5px;
+}
+
+div#boxviolet {
+  margin-bottom: 30px;
+  color: #6A4C93; /* terracotta */
+  border: 1px solid #6A4C93;
+  padding: 10px 10px;
+  background-color: rgba(138, 109, 181, 0.1); /* softer fill */
+  border-radius: 5px;
+  font-size: .95em;
+}
+
+div#boxamber {
+  margin-top: 30px;
+  margin-bottom: 30px;
+  color: #A66A1F; /* darker amber for text + border */
+  border: 1px solid #A66A1F;
+  padding: 10px 10px;
+  background-color: rgba(217, 145, 39, 0.25); /* deeper but balanced fill */
+  border-radius: 5px;
+  font-size: .95em;
+}
+
+
+</style>
+<div id="about-the-lab-1" class="section level2 unnumbered">
+<h2>About the lab<a class="anchor" aria-label="anchor" href="#about-the-lab-1"><i class="fas fa-link"></i></a>
+</h2>
+<div id="lab-aim-2" class="section level3 unnumbered">
+<h3>Lab aim<a class="anchor" aria-label="anchor" href="#lab-aim-2"><i class="fas fa-link"></i></a>
+</h3>
+<p>In this lab you will build your first regression model with census data, then use the maps and statistics from Project 2 to find out where your model goes wrong.</p>
+<p>By the end of the lab you will be able to:</p>
+<ul>
+<li>Download census data for any US city with <code>tidycensus</code>.</li>
+<li>Clean the data so that it works with Moran’s I, LISA and Getis-Ord.</li>
+<li>Fit and interpret a simple linear regression model.</li>
+<li>Map the model’s mistakes (its residuals) and test them for spatial autocorrelation.</li>
+</ul>
+<p><br></p>
+<p class="comment">
+</p>
+<div id="boxgreen">
+<ul>
+<li><p><strong>This is a TWO WEEK LAB (only one class period) - THE DEADLINE IS THE END OF THE THANKSGIVING BREAK</strong></p></li>
+<li><p>See <a href="https://psu.instructure.com/courses/2465664/assignments/18709073">the Canvas page</a> for assignment guidelines.Expect it to take the 2 hours of in class lab time, plus about another 3-4 hours of your own time</p></li>
+<li><p>This is worth 25 points and you can drop your 2 lowest scores out of the 7 labs</p></li>
+<li><p>You must submit an <code>.Rmd</code> file and its associated <code>.html</code> file.</p></li>
+</ul>
+</div>
+<p><br></p>
+<div id="boxblue">
+<p><strong>Getting help</strong></p>
+<ul>
+<li><p>Samrin (and often Dr G) will be present during your lab sessions.
+This is the easiest way to get help!</p></li>
+<li><p>Dr G AND Samrin have weekly office hours and genuinely enjoy helping you with R.</p></li>
+<li><p>You may send a Canvas message to Samrin or Dr G.</p></li>
+</ul>
+</div>
+<p><br></p>
+<div id="boxteal">
+<p><strong>How to read these instructions</strong></p>
+<ul>
+<li><p><strong>Bold bullets with a code like [5A] are things you need to do.</strong> They match the headings in your lab template.</p></li>
+<li><p><em>Text in italics, and anything inside an expandable box, is information.</em> Read it when you need it. You don’t need to copy it into your report.</p></li>
+</ul>
+</div>
+<hr>
+<p><br><br></p>
+</div>
+</div>
+<div id="part-a-experiment-overview" class="section level2 unnumbered">
+<h2>PART A: EXPERIMENT OVERVIEW<a class="anchor" aria-label="anchor" href="#part-a-experiment-overview"><i class="fas fa-link"></i></a>
+</h2>
+<p><strong>Is education worth it?</strong></p>
+<p>Your lab template already contains this section. Read it so that you know what you are testing.</p>
+<ul>
+<li><p><strong>Question:</strong> I believe that the percentage of people (aged 15+) in a census tract who have an income of at least $75,000 can be predicted by the percentage of people (aged 25+) who hold a bachelor’s degree or higher.</p></li>
+<li><p><strong>Response variable:</strong> The percentage of people (aged 15+) per census tract who have an annual income of at least $75,000.</p></li>
+<li><p><strong>Predictor variable:</strong> The percentage of people (aged 25+) per census tract who hold a bachelor’s degree or higher.</p></li>
+<li><p><strong>Study area:</strong> The City of Chicago, Illinois.</p></li>
+</ul>
+<p><br></p>
+<div id="boxgreen">
+<p><strong>Dr G’s examples use different variables to yours</strong></p>
+<p>In Parts D and E, my example code asks a different question: <em>can the percentage of workers who work from home be predicted by the percentage of households with broadband?</em></p>
+<ul>
+<li>My response: <code>percent_workhome</code>. Your response: <code>percent_income_gt75</code>
+</li>
+<li>My predictor: <code>percent_housebroadband</code>. Your predictor: <code>percent_BAdegree</code>
+</li>
+</ul>
+<p>When you copy my code, change the variable names, titles and labels to match your experiment. My numbers and my conclusions will not match yours.</p>
+</div>
+<hr>
+<p><br><br></p>
+</div>
+<div id="part-b-set-up" class="section level2 unnumbered">
+<h2>PART B: SET-UP<a class="anchor" aria-label="anchor" href="#part-b-set-up"><i class="fas fa-link"></i></a>
+</h2>
+<p><strong>Before Step 1, set up your project in the same way as previous labs.</strong></p>
+<ul>
+<li><p>Make a Lab6 subfolder inside your GEOG364 folder.</p></li>
+<li><p>Go to Canvas and download the lab report template AND the file <code>DrGAutocorrelation_Functions.R</code>. Put both of them in your Lab6 folder.</p></li>
+<li><p>Open R-Studio and make a New Project in the existing Lab6 folder (<a href="T1_Projects.html#T1_Projects">Instructions here if needed: Project Tutorial</a>).</p></li>
+<li><p>Open the lab report template from the files tab and replace YOUR_EMAILID with your email ID.</p></li>
+<li><p>Press knit to check that the template works before you add anything. <em>The template uses the <code>rmdformats</code> package from Project 2. If knitting fails, install any package it says is missing.</em></p></li>
+</ul>
+<p><br></p>
+<div id="step-1-set-overall-parameters" class="section level3 unnumbered">
+<h3>STEP 1: Set overall parameters<a class="anchor" aria-label="anchor" href="#step-1-set-overall-parameters"><i class="fas fa-link"></i></a>
+</h3>
+<ul>
+<li>
+<p><strong>[1A] Load the libraries</strong></p>
+<ul>
+<li><p>In your report, add a code chunk under the 1A heading.</p></li>
+<li>
+<p>Copy the code below into it and run it. If you are missing a library, install it and try again (<a href="T2_Libraries.html#T2_Libraries_install">Instructions here: Packages tutorial</a>).</p>
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span>   <span class="co"># data wrangling and plots</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://walker-data.com/tidycensus/">tidycensus</a></span><span class="op">)</span>  <span class="co"># download census data (needs a census API key)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/walkerke/tigris">tigris</a></span><span class="op">)</span>      <span class="co"># download census boundaries</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://r-spatial.github.io/sf/">sf</a></span><span class="op">)</span>          <span class="co"># spatial data</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://sfdep.josiahparry.com">sfdep</a></span><span class="op">)</span>       <span class="co"># neighbours, LISA and Getis-Ord</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/r-tmap/tmap">tmap</a></span><span class="op">)</span>        <span class="co"># maps</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://plotly-r.com">plotly</a></span><span class="op">)</span>      <span class="co"># interactive plots</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://olsrr.rsquaredacademy.com/">olsrr</a></span><span class="op">)</span>       <span class="co"># regression summaries and residual plots</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org">dplyr</a></span><span class="op">)</span>       <span class="co"># regression summaries and residual plots</span></span></code></pre></div>
+</li>
+<li><p><em>You will see <code>dplyr::</code> in front of some commands in this lab, for example <code><a href="https://dplyr.tidyverse.org/reference/select.html">dplyr::select()</a></code>. Several packages have a command called <code>select</code> or <code>filter</code>. Writing <code>dplyr::</code> first means “use the version from the dplyr package”, which is the one loaded by the tidyverse.</em></p></li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[1B] Load Dr G’s functions</strong> <br><em>You can save your own commands in R (think of them as recipes). I have written some that make Moran scatterplots, LISA maps and Getis-Ord maps in one line each. They are stored in the file <code>DrGAutocorrelation_Functions.R</code>.</em></p>
+<ul>
+<li><p>Check that <code>DrGAutocorrelation_Functions.R</code> is in your Lab6 folder and that you are running your Lab6 project.</p></li>
+<li>
+<p>Add a code chunk under the 1B heading, copy this line into it and run it.</p>
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html">source</a></span><span class="op">(</span><span class="st">"DrGAutocorrelation_Functions.R"</span><span class="op">)</span></span></code></pre></div>
+</li>
+<li><p><em>Your Environment tab will now contain a long list of functions. This is normal. Your data will still appear at the top of the list, so scroll up to find it.</em></p></li>
+</ul>
+</li>
+</ul>
+<p><br><br></p>
+</div>
+<div id="step-2-getinstall-a-census-api-key" class="section level3 unnumbered">
+<h3>STEP 2: Get/install a Census API key<a class="anchor" aria-label="anchor" href="#step-2-getinstall-a-census-api-key"><i class="fas fa-link"></i></a>
+</h3>
+<p>The US Census Bureau lets you download its data directly into R. To do this you need a free “API key”.</p>
+<details><summary>
+What is an API key? Expand to read more
+</summary><p><br></p>
+<ul>
+<li><p>An API (Application Programming Interface) is a way for one computer program to ask another for data. Here, R asks the Census Bureau’s computers for the numbers you want, so you don’t have to download spreadsheets by hand.</p></li>
+<li><p>An API key is a long password made of letters and numbers. It tells the Census Bureau who is asking for data.</p></li>
+<li><p>Your key is personal. Treat it like a password and keep it out of your report.</p></li>
+</ul>
+<p><br></p>
+</details><p><br></p>
+<ul>
+<li>
+<p><strong>[2A] Get a key</strong></p>
+<ul>
+<li><p>Go to <a href="https://api.census.gov/data/key_signup.html" class="uri">https://api.census.gov/data/key_signup.html</a>. You can use Penn State as the organisation.</p></li>
+<li><p>In a few minutes you will get an e-mail with your key. Click the link in the e-mail to activate it.</p></li>
+<li><p>If this fails, look at your spam, try your personal mail - and if its really not appearing, try without it, If you still have no luck, talk to Dr G and she can download the data for you.</p></li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[2B] Install your key</strong> <br><em>You only need to do this once on each computer. You should not add anything to your report in this step.</em></p>
+<ul>
+<li>
+<p>Copy the line below into the CONSOLE (not your report), replace the text in quotes with your own key, and press enter. <strong>Do not put your key or this command in your report.</strong> Anyone who reads your report would be able to use your key.</p>
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://walker-data.com/tidycensus/reference/census_api_key.html">census_api_key</a></span><span class="op">(</span><span class="st">"PASTE_YOUR_KEY_HERE"</span>, install <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+</li>
+<li><p>VERY VERY IMPORTANT! COMPLETELY CLOSE DOWN R-STUDIO OR IT WON’T WORK</p></li>
+<li><p>Now, restart R-Studio and re-open your project. Reopen your Rmd lab report</p></li>
+</ul>
+</li>
+</ul>
+<div id="boxblue">
+<p><strong>THIS WILL NOT WORK IF YOU DON’T COMPLETELY SHUT DOWN R-STUDIO AFTER RUNNING THE COMMAND</strong></p>
+</div>
+<p><br><br></p>
+</div>
+<div id="step-3-download-census-data" class="section level3 unnumbered">
+<h3>STEP 3: Download census data<a class="anchor" aria-label="anchor" href="#step-3-download-census-data"><i class="fas fa-link"></i></a>
+</h3>
+<p>We will use the American Community Survey (ACS). This is a survey that the US Census Bureau runs every year. We are using the “5-year” version, which combines the answers from 2020 to 2024 so that there are enough responses to report numbers for small areas.</p>
+<p>Our areas are census tracts. A census tract is a small area designed by the Census Bureau for reporting statistics, typically containing a few thousand people.</p>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[3A] Understand the variable list</strong> <br><em>Every census table has a code. To turn a count into a percentage, you need two numbers: the number of people (or households) in the group you care about, and the total number who were asked. The table below shows the eleven variables we will download.</em></p>
+<ul>
+<li><p>Read the table below, paying attention to who is being counted in each total.</p></li>
+<li><p>Copy the table into your report under the 3A heading, so that you have it to refer to. To make this easy, expand the box under the table and copy/paste the text into the white (text) part of your report.</p></li>
+</ul>
+</li>
+</ul>
+<div class="inline-table"><table style="width:99%;" class="table table-sm">
+<colgroup>
+<col width="24%">
+<col width="15%">
+<col width="58%">
+</colgroup>
+<thead><tr class="header">
+<th>Our name</th>
+<th>Census code</th>
+<th>What it counts in each census tract</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>total_pop</code></td>
+<td>B01003_001</td>
+<td>Total population</td>
+</tr>
+<tr class="even">
+<td><code>total_house</code></td>
+<td>B25001_001</td>
+<td>Total housing units (houses, apartments etc.)</td>
+</tr>
+<tr class="odd">
+<td><code>income.total</code></td>
+<td>B06010_001</td>
+<td>People aged 15+</td>
+</tr>
+<tr class="even">
+<td><code>income.gt75</code></td>
+<td>B06010_011</td>
+<td>…who have an income of $75,000 or more</td>
+</tr>
+<tr class="odd">
+<td><code>edu.total</code></td>
+<td>B06009_001</td>
+<td>People aged 25+</td>
+</tr>
+<tr class="even">
+<td><code>edu.bachelors</code></td>
+<td>B06009_005</td>
+<td>…whose highest degree is a bachelor’s</td>
+</tr>
+<tr class="odd">
+<td><code>edu.graduate</code></td>
+<td>B06009_006</td>
+<td>…whose highest degree is above a bachelor’s</td>
+</tr>
+<tr class="even">
+<td><code>work.total</code></td>
+<td>B08101_001</td>
+<td>Workers aged 16+</td>
+</tr>
+<tr class="odd">
+<td><code>work.home</code></td>
+<td>B08101_049</td>
+<td>…who work from home</td>
+</tr>
+<tr class="even">
+<td><code>internet.total</code></td>
+<td>B28002_001</td>
+<td>Households</td>
+</tr>
+<tr class="odd">
+<td><code>internet.broadband</code></td>
+<td>B28002_004</td>
+<td>…that have broadband internet</td>
+</tr>
+</tbody>
+</table></div>
+<details><summary>
+Expand for a version of the table that you can copy/paste into your report
+</summary><p><br></p>
+<pre><code>| Our name           | Census code | What it counts in each census tract           |
+|--------------------|-------------|-----------------------------------------------|
+| total_pop          | B01003_001  | Total population                              |
+| total_house        | B25001_001  | Total housing units (houses, apartments etc.) |
+| income.total       | B06010_001  | People aged 15+                               |
+| income.gt75        | B06010_011  | ...who have an income of $75,000 or more      |
+| edu.total          | B06009_001  | People aged 25+                               |
+| edu.bachelors      | B06009_005  | ...whose highest degree is a bachelor's       |
+| edu.graduate       | B06009_006  | ...whose highest degree is above a bachelor's |
+| work.total         | B08101_001  | Workers aged 16+                              |
+| work.home          | B08101_049  | ...who work from home                         |
+| internet.total     | B28002_001  | Households                                    |
+| internet.broadband | B28002_004  | ...that have broadband internet               |</code></pre>
+<p><br></p>
+</details><p><br></p>
+<ul>
+<li>
+<p><strong>[3B] Download the data</strong> <br><em>The <code><a href="https://walker-data.com/tidycensus/reference/get_acs.html">get_acs()</a></code> command downloads census data. Here we ask for every census tract in one state, along with the tract borders (<code>geometry = TRUE</code>).</em></p>
+<ul>
+<li><p>Add a code chunk under the 3B heading and copy the code below into it. DO NOT RUN IT YET!</p></li>
+<li>
+<p><strong>The code will crash until you replace the two ANS with real values.</strong></p>
+<ul>
+<li><p><code>MyState</code> is the two-letter postal code for the state that contains Chicago, in quotes.</p></li>
+<li><p><code>MyProjection</code> is the EPSG code (a number, no quotes) of a map projection that suits Chicago. Chicago is in UTM zone 16 North. Go to <a href="https://epsg.io" class="uri">https://epsg.io</a> and search for “NAD83 UTM zone 16N” to find its 5-digit code.</p></li>
+</ul>
+</li>
+<li>
+<p>Run the code. It will take a little time. <code><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse()</a></code> then shows you the columns that you downloaded.</p>
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># YOUR CHOICES. Replace each ANS, or the code will crash</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">MyState</span>      <span class="op">&lt;-</span> <span class="st">"ANS"</span>   <span class="co"># The two-letter code for your state</span></span>
+<span><span class="va">MyProjection</span> <span class="op">&lt;-</span> <span class="va">ANS</span>     <span class="co"># The EPSG code for your map projection</span></span>
+<span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Download the census data for every tract in your state</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">State_Census.sf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://walker-data.com/tidycensus/reference/get_acs.html">get_acs</a></span><span class="op">(</span> survey <span class="op">=</span> <span class="st">"acs5"</span>, year <span class="op">=</span> <span class="fl">2024</span>,</span>
+<span>                            geography <span class="op">=</span> <span class="st">"tract"</span>,</span>
+<span>                            state     <span class="op">=</span> <span class="va">MyState</span>,</span>
+<span>                            variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span></span>
+<span>                              total_pop          <span class="op">=</span> <span class="st">"B01003_001"</span>,</span>
+<span>                              total_house        <span class="op">=</span> <span class="st">"B25001_001"</span>,</span>
+<span>                              income.total       <span class="op">=</span> <span class="st">"B06010_001"</span>,</span>
+<span>                              income.gt75        <span class="op">=</span> <span class="st">"B06010_011"</span>,</span>
+<span>                              edu.total          <span class="op">=</span> <span class="st">"B06009_001"</span>,</span>
+<span>                              edu.bachelors      <span class="op">=</span> <span class="st">"B06009_005"</span>,</span>
+<span>                              edu.graduate       <span class="op">=</span> <span class="st">"B06009_006"</span>,</span>
+<span>                              work.total         <span class="op">=</span> <span class="st">"B08101_001"</span>,</span>
+<span>                              work.home          <span class="op">=</span> <span class="st">"B08101_049"</span>,</span>
+<span>                              internet.total     <span class="op">=</span> <span class="st">"B28002_001"</span>,</span>
+<span>                              internet.broadband <span class="op">=</span> <span class="st">"B28002_004"</span><span class="op">)</span>,</span>
+<span>                            geometry <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                            output   <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse</a></span><span class="op">(</span><span class="va">State_Census.sf</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[3C] Understand estimates and margins of error</strong> <br><em>You will have seen that every variable now has TWO columns. <code><a href="https://walker-data.com/tidycensus/reference/get_acs.html">get_acs()</a></code> adds a letter to the end of each name: <strong>E</strong> is the Estimate (the Census Bureau’s best guess of the value in that tract) and <strong>M</strong> is the Margin of error (how uncertain they are about that guess).</em></p>
+<ul>
+<li><p>Expand the box below and read about margins of error.</p></li>
+<li><p>In your report, write down the estimated total number of housing units in <em>Census Tract 27; Macon County; Illinois</em>, AND the margin of error on that estimate.</p></li>
+<li><p>Explain in a sentence or two what those two numbers mean together.</p></li>
+<li><p><em>Hint: click on <code>State_Census.sf</code> in your Environment tab to open it as a spreadsheet, then use the search box at the top right.</em></p></li>
+</ul>
+</li>
+</ul>
+<details><summary>
+What is a margin of error? Expand to read more
+</summary><p><br></p>
+<ul>
+<li><p>The ACS is a survey. Only a sample of households in each tract are asked, so every number is an estimate.</p></li>
+<li><p>The margin of error tells you the likely range of the true value. The Census Bureau uses a 90% confidence level, so it is 90% confident that the true value is between (Estimate - Margin of error) and (Estimate + Margin of error).</p></li>
+<li><p>Example: an estimate of 1200 workers with a margin of error of 150 means the Census Bureau is 90% confident that the true number is between 1050 and 1350.</p></li>
+<li><p>Census tracts are small, so margins of error can be large compared with the estimate. This is one reason we remove tracts with very few people later in the lab.</p></li>
+<li><p>More detail here: <a href="https://walker-data.com/tidycensus/articles/margins-of-error.html" class="uri">https://walker-data.com/tidycensus/articles/margins-of-error.html</a></p></li>
+</ul>
+<p><br></p>
+</details><p><br></p>
+<ul>
+<li>
+<p><strong>[3D] Tidy the data</strong> <br><em>To make life neater for this lab, we keep the Estimate columns only, give them simpler names, and overwrite the original data.</em></p>
+<ul>
+<li><p>Add a code chunk under the 3D heading, copy the code below into it and run it.</p></li>
+<li>
+<p>Check the <code><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse()</a></code> output. You should now have GEOID, NAME, eleven data columns and a geometry column.</p>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">State_Census.sf</span> <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">State_Census.sf</span>,</span>
+<span>                                 <span class="va">GEOID</span>,</span>
+<span>                                 <span class="va">NAME</span>,</span>
+<span>                                 total_pop          <span class="op">=</span> <span class="va">total_popE</span>,</span>
+<span>                                 total_house        <span class="op">=</span> <span class="va">total_houseE</span>,</span>
+<span>                                 income_total       <span class="op">=</span> <span class="va">income.totalE</span>,</span>
+<span>                                 income_gt75        <span class="op">=</span> <span class="va">income.gt75E</span>,</span>
+<span>                                 edu_total          <span class="op">=</span> <span class="va">edu.totalE</span>,</span>
+<span>                                 edu_bachelors      <span class="op">=</span> <span class="va">edu.bachelorsE</span>,</span>
+<span>                                 edu_graduate       <span class="op">=</span> <span class="va">edu.graduateE</span>,</span>
+<span>                                 work_total         <span class="op">=</span> <span class="va">work.totalE</span>,</span>
+<span>                                 work_home          <span class="op">=</span> <span class="va">work.homeE</span>,</span>
+<span>                                 internet_total     <span class="op">=</span> <span class="va">internet.totalE</span>,</span>
+<span>                                 internet_broadband <span class="op">=</span> <span class="va">internet.broadbandE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse</a></span><span class="op">(</span><span class="va">State_Census.sf</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br><br></p>
+</div>
+<div id="step-4-download-bordersdomain" class="section level3 unnumbered">
+<h3>STEP 4: Download borders/domain<a class="anchor" aria-label="anchor" href="#step-4-download-bordersdomain"><i class="fas fa-link"></i></a>
+</h3>
+<p>You now have data for every census tract in Illinois. We only want the tracts inside the City of Chicago, so we need the city’s border. The <code><a href="https://rdrr.io/pkg/tigris/man/places.html">places()</a></code> command downloads the border of every city, town and village in a state.</p>
+<p><em>Finding the right border takes a little detective work: you run some code, look at the answer, then edit the code. So work through 4A, 4B and 4C in order. Each one has its own heading in your report.</em></p>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[4A] Search for your city by name</strong></p>
+<ul>
+<li><p>Add a code chunk under the 4A heading, copy the code below into it and run it.</p></li>
+<li>
+<p>Look at the output. How many places in Illinois have “Chicago” in their name?</p>
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Download the border for every town/city/village in your state</span></span>
+<span><span class="co"># Filter the list to find every row that has "Chicago" in the NAME column</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">State_Places</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/tigris/man/places.html">places</a></span><span class="op">(</span>state <span class="op">=</span> <span class="va">MyState</span>, cb <span class="op">=</span> <span class="cn">TRUE</span>, year <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span></span>
+<span><span class="va">CityBorder.sf</span> <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">State_Places</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html">grepl</a></span><span class="op">(</span><span class="st">"Chicago"</span>, <span class="va">NAME</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Check how many rows you have. You want ONE.</span></span>
+<span><span class="co"># If nrow = 0, it can't find your town (the search is case sensitive!)</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">CityBorder.sf</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># and take a look at them</span></span>
+<span><span class="va">CityBorder.sf</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[4B] Choose the correct place using its GEOID</strong> <br><em>There is a problem! Several places contain the word Chicago (for example, Chicago Heights is a different town). Every place also has a unique ID number called a GEOID, so we can search for that instead.</em></p>
+<ul>
+<li><p>Look at the table printed by 4A. Find the row where NAME is exactly “Chicago” and write down its GEOID.</p></li>
+<li><p>Add a code chunk under the 4B heading and copy the code below into it.</p></li>
+<li>
+<p>Replace ANS with the GEOID you found (keep the quotes), then run it.</p>
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Search for the GEOID of the City of Chicago</span></span>
+<span><span class="co"># THIS WILL NOT FIND ANYTHING UNTIL YOU REPLACE ANS WITH THE GEOID</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">CityBorder.sf</span> <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">State_Places</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html">grepl</a></span><span class="op">(</span><span class="st">"ANS"</span>, <span class="va">GEOID</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[4C] Check your border</strong></p>
+<ul>
+<li><p>Add a code chunk under the 4C heading, copy the code below into it and run it.</p></li>
+<li>
+<p>Check that <code><a href="https://rdrr.io/r/base/nrow.html">nrow()</a></code> gives 1, and that the map shows the shape of Chicago, on the shore of Lake Michigan. If it doesn’t, go back to 4B.</p>
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Final check: should be one row only</span></span>
+<span><span class="co">#    &amp; make a map to check it's what you expect</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">CityBorder.sf</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tmap_mode.html">tmap_mode</a></span><span class="op">(</span><span class="st">"view"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/qtm.html">qtm</a></span><span class="op">(</span><span class="va">CityBorder.sf</span>, fill <span class="op">=</span> <span class="st">"white"</span>, fill_alpha <span class="op">=</span> <span class="fl">0.3</span>, col <span class="op">=</span> <span class="st">"blue"</span>, lwd <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>    basemaps <span class="op">=</span> <span class="st">"OpenStreetMap"</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<hr>
+<p><br><br></p>
+</div>
+</div>
+<div id="part-c-data-wrangling" class="section level2 unnumbered">
+<h2>PART C: DATA WRANGLING<a class="anchor" aria-label="anchor" href="#part-c-data-wrangling"><i class="fas fa-link"></i></a>
+</h2>
+<div id="step-5-geographicvariable-selection" class="section level3 unnumbered">
+<h3>STEP 5: Geographic/variable selection<a class="anchor" aria-label="anchor" href="#step-5-geographicvariable-selection"><i class="fas fa-link"></i></a>
+</h3>
+<p>In this step you cut the Illinois data down to Chicago, then turn the census counts into densities and percentages.</p>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[5A] Copy the code below into your report and get it working</strong></p>
+<ul>
+<li>
+<p><em>R gives a warning about “attributes are constant” when it finds the centre points. It is safe to ignore.</em></p>
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Change the map projection to the one you chose in Step 3</span></span>
+<span><span class="co"># and use st_make_valid to fix any broken shapes</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">State_Census.sf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_transform.html">st_transform</a></span><span class="op">(</span><span class="va">State_Census.sf</span>, <span class="va">MyProjection</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html">%&gt;%</a></span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/valid.html">st_make_valid</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">CityBorder.sf</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_transform.html">st_transform</a></span><span class="op">(</span><span class="va">CityBorder.sf</span>,   <span class="va">MyProjection</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html">%&gt;%</a></span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/valid.html">st_make_valid</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Crop the state level census data to your city limits</span></span>
+<span><span class="co">#   We keep a tract if its centre point is inside the city border.</span></span>
+<span><span class="co">#   This keeps every tract WHOLE, so its population and percentages</span></span>
+<span><span class="co">#   still match its shape.</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Find the centre point of every tract</span></span>
+<span><span class="va">Tract_Centres</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_unary.html">st_centroid</a></span><span class="op">(</span><span class="va">State_Census.sf</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Keep the centre points that are inside the city border</span></span>
+<span><span class="va">Centres_In_City</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_join.html">st_filter</a></span><span class="op">(</span><span class="va">Tract_Centres</span>, <span class="va">CityBorder.sf</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Keep the tracts that match those centre points</span></span>
+<span><span class="va">Census.sf</span>       <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">State_Census.sf</span>, <span class="va">GEOID</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">Centres_In_City</span><span class="op">$</span><span class="va">GEOID</span><span class="op">)</span></span>
+<span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Find the area of each tract.</span></span>
+<span><span class="co"># st_area gives square metres, so divide by 1,000,000 to get square km</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">Census.sf</span><span class="op">$</span><span class="va">AREA_km2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_measures.html">st_area</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span><span class="op">)</span><span class="op">/</span><span class="fl">1000000</span></span>
+<span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Work out densities and percentages</span></span>
+<span><span class="co"># transmute makes new columns and ONLY keeps the columns you list</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">Census.sf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span><span class="va">Census.sf</span>,</span>
+<span>                       <span class="va">GEOID</span>, <span class="va">NAME</span>, <span class="va">AREA_km2</span>,</span>
+<span>                       <span class="va">total_pop</span>,</span>
+<span>                       <span class="va">total_house</span>,</span>
+<span>                       pop_density_km2        <span class="op">=</span> <span class="va">total_pop</span> <span class="op">/</span> <span class="va">AREA_km2</span>,</span>
+<span>                       house_density_km2      <span class="op">=</span> <span class="va">total_house</span> <span class="op">/</span> <span class="va">AREA_km2</span>,</span>
+<span>                       percent_income_gt75    <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="va">income_gt75</span> <span class="op">/</span> <span class="va">income_total</span>,</span>
+<span>                       percent_BAdegree       <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="op">(</span><span class="va">edu_bachelors</span> <span class="op">+</span> <span class="va">edu_graduate</span><span class="op">)</span> <span class="op">/</span> <span class="va">edu_total</span>,</span>
+<span>                       percent_workhome       <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="va">work_home</span> <span class="op">/</span> <span class="va">work_total</span>,</span>
+<span>                       percent_housebroadband <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="va">internet_broadband</span> <span class="op">/</span> <span class="va">internet_total</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[5B] Explain the code</strong> <br> In your report, explain in your own words (at least 100 words) what each section of this code is doing and why. An excellent answer would include:</p>
+<ul>
+<li><p>Why we changed the map projection before measuring areas.</p></li>
+<li><p>How the code decides whether a tract is “in” Chicago.</p></li>
+<li><p>How <code>percent_BAdegree</code> is calculated, and why it is divided by <code>edu_total</code> and not by <code>total_pop</code>.</p></li>
+</ul>
+</li>
+</ul>
+<p><br><br></p>
+</div>
+<div id="step-6-account-for-missing-data" class="section level3 unnumbered">
+<h3>STEP 6: Account for missing data<a class="anchor" aria-label="anchor" href="#step-6-account-for-missing-data"><i class="fas fa-link"></i></a>
+</h3>
+<p>Moran’s I and LISA stop with an error if even one tract has a missing value. Missing values happen when:</p>
+<ul>
+<li><p>A tract has no people (parks, airports, the lake), because 0 / 0 has no answer.</p></li>
+<li><p>The census did not publish a number for that tract.</p></li>
+</ul>
+<p><em>This step comes AFTER the percentages are calculated, so that it also removes any tract where a percentage could not be worked out.</em></p>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[6A] Copy the code below into your report and get it working</strong></p>
+<ul>
+<li>
+<p>Look at the table that the code prints. It shows how many tracts touch 0, 1, 2, 3… other tracts.</p>
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># This code:</span></span>
+<span><span class="co">#  Removes any "empty" tract</span></span>
+<span><span class="co">#  Removes any tract with zero area</span></span>
+<span><span class="co">#  Removes census tracts with very few people</span></span>
+<span><span class="co">#     (Small totals mess up percentages, so I'm removing tracts with &lt;30 people)</span></span>
+<span><span class="co">#  Removes any tract containing ANY missing value</span></span>
+<span><span class="co">#  (Re)-fixes any broken shapes</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">Census.sf</span> <span class="op">&lt;-</span> <span class="va">Census.sf</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html">%&gt;%</a></span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_query.html">st_is_empty</a></span><span class="op">(</span><span class="va">geometry</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html">%&gt;%</a></span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">AREA_km2</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html">%&gt;%</a></span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">total_pop</span> <span class="op">&gt;=</span> <span class="fl">30</span><span class="op">)</span>  <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/drop_na.html">drop_na</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/valid.html">st_make_valid</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Because we are going to use contiguity (touching) neighbours,</span></span>
+<span><span class="co"># remove "islands": tracts that do not touch any other tract</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Count how many other tracts each tract touches</span></span>
+<span><span class="va">Census.sf</span><span class="op">$</span><span class="va">n_touching</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lengths.html">lengths</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_binary_pred.html">st_touches</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html">table</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">$</span><span class="va">n_touching</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Keep the tracts that touch at least one other tract</span></span>
+<span><span class="va">Census.sf</span> <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">Census.sf</span>, <span class="va">n_touching</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
+<span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Update the city border to match the tracts that are left</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">CityBorder.sf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_combine.html">st_union</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[6B] Explain why islands matter</strong> <br> In your report, explain why it’s so important to remove islands, given the type of spatial weights matrix that you are about to make in Step 7.</p>
+<ul>
+<li><em>Hint: read Step 7 first. Think about what the “average of my neighbours” would be for a tract that has no neighbours.</em></li>
+</ul>
+</li>
+</ul>
+<p><br><br></p>
+</div>
+<div id="step-7-calculate-spatial-weights" class="section level3 unnumbered">
+<h3>STEP 7: Calculate spatial weights<a class="anchor" aria-label="anchor" href="#step-7-calculate-spatial-weights"><i class="fas fa-link"></i></a>
+</h3>
+<p>As in Project 2, we need to decide which tracts count as neighbours (the neighbour matrix), then how much each neighbour counts (the weights matrix). (<a href="T15_Autocorrelation.html#T15_AutocorrelationCode">Reminder here: Dr G’s Autocorrelation tutorial</a>)</p>
+<details><summary>
+Code for different types of neighbours and weights. Expand to read more
+</summary><p><br></p>
+<p><strong>Ways to choose neighbours.</strong> Each of these makes a neighbour matrix. You only need one of them.</p>
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># QUEEN contiguity: tracts that share a border OR a corner</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">NeighbourMatrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sfdep/man/st_contiguity.html">st_contiguity</a></span><span class="op">(</span><span class="va">Census.sf</span>, queen <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># ROOK contiguity: tracts that share a border (corners do not count)</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">NeighbourMatrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sfdep/man/st_contiguity.html">st_contiguity</a></span><span class="op">(</span><span class="va">Census.sf</span>, queen <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># The next two measure the distance between the centre points of the</span></span>
+<span><span class="co"># tracts, so first find the centre points</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">Tract_Centres</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_unary.html">st_centroid</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_geometry</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># K NEAREST NEIGHBOURS: every tract gets exactly 6 neighbours, the 6 closest</span></span>
+<span><span class="va">NeighbourMatrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sfdep/man/st_knn.html">st_knn</a></span><span class="op">(</span><span class="va">Tract_Centres</span>, k <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># DISTANCE BAND: every tract whose centre is within 2 km.</span></span>
+<span><span class="co"># (The distance is in the units of your map projection.</span></span>
+<span><span class="co">#  That is metres for UTM, so 2000 = 2 km)</span></span>
+<span><span class="va">NeighbourMatrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sfdep/man/st_dist_band.html">st_dist_band</a></span><span class="op">(</span><span class="va">Tract_Centres</span>, upper <span class="op">=</span> <span class="fl">2000</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Map the neighbours</strong> to check that they look sensible. Each line joins two tracts that are neighbours.</p>
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html">plot</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_geometry</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span>, border <span class="op">=</span> <span class="st">'grey'</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html">plot</a></span><span class="op">(</span><span class="va">NeighbourMatrix</span>, <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_geometry</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span>,</span>
+<span>     col <span class="op">=</span> <span class="st">'black'</span>, lwd <span class="op">=</span> <span class="fl">1</span>, cex <span class="op">=</span> <span class="fl">.2</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Ways to choose weights.</strong></p>
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># style = "W": each tract's neighbours get an equal share, adding up to 1.</span></span>
+<span><span class="co">#              e.g. if a tract has 4 neighbours, each one has a weight of 1/4</span></span>
+<span><span class="co"># allow_zero = TRUE stops errors if a tract has no neighbours</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">WeightsMatrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sfdep/man/st_weights.html">st_weights</a></span><span class="op">(</span><span class="va">NeighbourMatrix</span>, style <span class="op">=</span> <span class="st">"W"</span>, allow_zero <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># style = "B" (binary): every neighbour gets a weight of 1</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="va">WeightsMatrix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/sfdep/man/st_weights.html">st_weights</a></span><span class="op">(</span><span class="va">NeighbourMatrix</span>, style <span class="op">=</span> <span class="st">"B"</span>, allow_zero <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p><br></p>
+</details><p><br></p>
+<ul>
+<li>
+<strong>[7A] Calculate the neighbour matrix.</strong> Make a code chunk and calculate a 1st order ROOK spatial neighbour matrix for <code>Census.sf</code>. Save it as <code>NeighbourMatrix</code>.</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<strong>[7B] Make a map of the neighbours</strong> and check that the lines look sensible (e.g. no lines crossing the whole city).</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<strong>[7C] Calculate the weights matrix.</strong> Calculate a style = “W” weights matrix and save it as <code>WeightsMatrix</code>.</li>
+</ul>
+<p><br></p>
+<div id="boxblue">
+<p><strong>CHECKPOINT</strong></p>
+<p>Look at your Environment tab (scroll up past the functions). Before you carry on, you should have:</p>
+<ul>
+<li>
+<code>Census.sf</code> : your Chicago census tracts, with 789 rows and 13 columns.</li>
+<li>
+<code>NeighbourMatrix</code> : your rook neighbours.</li>
+<li>
+<code>WeightsMatrix</code> : your style “W” weights.</li>
+<li>
+<code>CityBorder.sf</code>, <code>State_Census.sf</code>, <code>State_Places</code>, <code>MyState</code> and <code>MyProjection</code> from the earlier steps.</li>
+</ul>
+<p>If your <code>Census.sf</code> has a different number of rows, check that you ran Steps 5 and 6 once each, in order. If in doubt, click the “Run all chunks above” button and look again.</p>
+</div>
+<hr>
+<p><br><br></p>
+</div>
+</div>
+<div id="part-d-mapslisagetis" class="section level2 unnumbered">
+<h2>PART D: MAPS/LISA/GETIS<a class="anchor" aria-label="anchor" href="#part-d-mapslisagetis"><i class="fas fa-link"></i></a>
+</h2>
+<div id="step-8-initial-maps" class="section level3 unnumbered">
+<h3>STEP 8: Initial maps<a class="anchor" aria-label="anchor" href="#step-8-initial-maps"><i class="fas fa-link"></i></a>
+</h3>
+<p>Before modelling anything, look at your response variable. <em>Remember that my examples use <code>percent_workhome</code>. Yours is <code>percent_income_gt75</code>.</em></p>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[8A] Make an initial map of your response variable</strong></p>
+<ul>
+<li><p>Adjust my code below (or use your own map code from Project 2) to make a map of <code>percent_income_gt75</code>.</p></li>
+<li>
+<p>In your report, describe the pattern in two or three sentences, naming real parts of Chicago.</p>
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Make the map interactive</span></span>
+<span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tmap_mode.html">tmap_mode</a></span><span class="op">(</span><span class="st">"view"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_shape.html">tm_shape</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_polygons.html">tm_polygons</a></span><span class="op">(</span>fill       <span class="op">=</span> <span class="st">"percent_workhome"</span>,</span>
+<span>              fill_alpha <span class="op">=</span> <span class="fl">0.6</span>,</span>
+<span>              col        <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>              id         <span class="op">=</span> <span class="st">"NAME"</span>,</span>
+<span>              fill.scale <span class="op">=</span> <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_scale_intervals.html">tm_scale_intervals</a></span><span class="op">(</span>style <span class="op">=</span> <span class="st">"quantile"</span>,</span>
+<span>                                              values <span class="op">=</span> <span class="st">"brewer.yl_gn_bu"</span><span class="op">)</span>,</span>
+<span>              fill.legend <span class="op">=</span> <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_legend.html">tm_legend</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"% of workers who work from home"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[8B] Use Dr G’s functions to make a LISA map and a Getis-Ord map</strong> <br><em>This is the new code that you loaded in Step 1B. Each function needs your data, the name of your column, a column of labels, your neighbour matrix and your weights matrix.</em></p>
+<ul>
+<li><p>Expand the box below to see how the functions work.</p></li>
+<li><p>Make a LISA map AND a Getis-Ord Gi* map of your response variable.</p></li>
+</ul>
+</li>
+</ul>
+<details><summary>
+How to use lisa_map() and getisstar_map(). Expand to read more
+</summary><p><br></p>
+<p><strong>The code.</strong> Here is my example for the percentage of people working from home. Each function draws a map and prints a table showing how many tracts are in each group.</p>
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># LISA map (Local Moran's I)</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="fu">lisa_map</span><span class="op">(</span>data        <span class="op">=</span> <span class="va">Census.sf</span>,</span>
+<span>         variable    <span class="op">=</span> <span class="st">"percent_workhome"</span>,</span>
+<span>         label       <span class="op">=</span> <span class="st">"NAME"</span>,</span>
+<span>         neighbours  <span class="op">=</span> <span class="va">NeighbourMatrix</span>,</span>
+<span>         weights     <span class="op">=</span> <span class="va">WeightsMatrix</span>,</span>
+<span>         title       <span class="op">=</span> <span class="st">"LISA: % of workers who work from home"</span>,</span>
+<span>         data_source <span class="op">=</span> <span class="st">"ACS 2020-2024"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="co"># Getis-Ord Gi* map (hot spots and cold spots)</span></span>
+<span><span class="co">#----------------------------------------------------------------------</span></span>
+<span><span class="fu">getisstar_map</span><span class="op">(</span>data        <span class="op">=</span> <span class="va">Census.sf</span>,</span>
+<span>              variable    <span class="op">=</span> <span class="st">"percent_workhome"</span>,</span>
+<span>              label       <span class="op">=</span> <span class="st">"NAME"</span>,</span>
+<span>              neighbours  <span class="op">=</span> <span class="va">NeighbourMatrix</span>,</span>
+<span>              weights     <span class="op">=</span> <span class="va">WeightsMatrix</span>,</span>
+<span>              title       <span class="op">=</span> <span class="st">"Getis-Ord Gi*: % of workers who work from home"</span>,</span>
+<span>              data_source <span class="op">=</span> <span class="st">"ACS 2020-2024"</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Making the maps a good size.</strong> These maps need space. Change the first line of your code chunk from <code>{r}</code> to <code>{r, fig.width=7, fig.height=6}</code>.</p>
+<p><strong>Optional extras.</strong> You can add any of these inside the brackets of either function:</p>
+<ul>
+<li>
+<code>mode = "view"</code> makes the map interactive.</li>
+<li>
+<code>basemap = TRUE</code> adds a background map.</li>
+<li>
+<code>colours = 2</code> (or 3, 4…) tries a different colour palette.</li>
+<li>
+<code>significance = 0.01</code> changes the p-value threshold (LISA only).</li>
+</ul>
+<p><strong>What the two maps show.</strong></p>
+<ul>
+<li><p><strong>LISA (Local Moran’s I)</strong> compares each tract with its neighbours and sorts the tracts into groups. High-High and Low-Low are clusters of similar values. High-Low and Low-High are spatial outliers: tracts that are unlike their neighbours. Tracts where the pattern could easily have happened by chance are marked “Not significant”.</p></li>
+<li><p><strong>Getis-Ord Gi*</strong> adds up the values in each tract and its neighbours, and asks if that total is unusually high (a hot spot) or unusually low (a cold spot) compared with the whole city. The colours show how confident we are (90%, 95%, 99%).</p></li>
+</ul>
+<p><br></p>
+</details><p><br></p>
+<ul>
+<li>
+<p><strong>[8C] Describe the difference</strong> <br> In your report, compare your LISA map with your Getis-Ord map. An excellent answer would include:</p>
+<ul>
+<li><p>Where the two maps agree.</p></li>
+<li><p>One thing that the LISA map shows that the Getis-Ord map cannot show (and why).</p></li>
+<li><p>What both maps tell you about the spatial autocorrelation of your response variable.</p></li>
+</ul>
+</li>
+</ul>
+<hr>
+<p><br><br></p>
+</div>
+</div>
+<div id="part-e-regression" class="section level2 unnumbered">
+<h2>PART E: REGRESSION<a class="anchor" aria-label="anchor" href="#part-e-regression"><i class="fas fa-link"></i></a>
+</h2>
+<p>Now we bring in the predictor. <em>Reminder: I am predicting <code>percent_workhome</code> from <code>percent_housebroadband</code>. You are predicting <code>percent_income_gt75</code> from <code>percent_BAdegree</code>.</em></p>
+<p><br></p>
+<div id="step-9-relationships" class="section level3 unnumbered">
+<h3>STEP 9: Relationships<a class="anchor" aria-label="anchor" href="#step-9-relationships"><i class="fas fa-link"></i></a>
+</h3>
+<ul>
+<li>
+<p><strong>[9A] Make an interactive scatterplot</strong> <br><em>The response variable always goes on the y-axis and the predictor on the x-axis. Do not add a line of best fit yet.</em> (<a href="https://psu-spatial.github.io/Geog364-2026/T6_plots.html">More examples here: Plots tutorial</a>)</p>
+<ul>
+<li><p>Adjust my code below to make a scatterplot of YOUR response against YOUR predictor. Remember to change the axis labels.</p></li>
+<li><p>Hover your mouse over the points to see which tract each one is.</p></li>
+<li>
+<p>In your report, describe the shape of the relationship. An excellent answer would include:</p>
+<ul>
+<li>The direction (as one goes up, does the other go up or down?)</li>
+<li>The form (a straight line? a curve? no pattern?)</li>
+<li>The strength (are the points tightly packed or widely spread?)</li>
+<li>Any unusual tracts, including their names.</li>
+</ul>
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Make the plot and save it</span></span>
+<span><span class="va">MyScatter</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">Census.sf</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">percent_housebroadband</span>,</span>
+<span>                                   y <span class="op">=</span> <span class="va">percent_workhome</span>,</span>
+<span>                                   label <span class="op">=</span> <span class="va">NAME</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"% of households with broadband"</span>,</span>
+<span>       y <span class="op">=</span> <span class="st">"% of workers who work from home"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_classic</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Make it interactive</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html">ggplotly</a></span><span class="op">(</span><span class="va">MyScatter</span><span class="op">)</span></span></code></pre></div>
+</li>
+</ul>
+</li>
+</ul>
+<p><br></p>
+<ul>
+<li>
+<strong>[9B] Discuss causality and prediction</strong> <br> In your report, discuss whether we are looking at correlation or causation. An excellent answer would be around 150 words and use the ideas in the box below.</li>
+</ul>
+<details><summary>
+Things to think about for 9B. Expand to read more
+</summary><p><br></p>
+<p><em>My example: tracts where more households have broadband also tend to have more people who work from home. Here is how I would think it through.</em></p>
+<ul>
+<li><p><strong>Could the predictor cause the response?</strong> Having broadband makes it possible to work from home.</p></li>
+<li><p><strong>Could it be the other way around?</strong> People who start working from home might then pay for broadband.</p></li>
+<li><p><strong>Could something else cause both?</strong> Office jobs are easier to do from home and also tend to pay more, which makes broadband affordable. In that case, the type of job is driving both of my variables.</p></li>
+<li><p><strong>Who is being counted?</strong> My two percentages are measured on different groups (households for broadband, workers aged 16+ for working from home). Check the table in Step 3A for yours.</p></li>
+<li><p><strong>Tracts are not people (the ecological fallacy).</strong> My data can tell me that <em>tracts</em> with more broadband have more home-workers. It cannot tell me that the <em>people</em> with broadband are the same people who work from home.</p></li>
+<li><p><strong>Prediction does not need causation.</strong> A model can predict well even when the predictor is not the cause. Which of these are you claiming in the experiment overview?</p></li>
+</ul>
+<p><br></p>
+</details><p><br><br></p>
+</div>
+<div id="step-10-simple-linear-regression" class="section level3 unnumbered">
+<h3>STEP 10: Simple Linear Regression<a class="anchor" aria-label="anchor" href="#step-10-simple-linear-regression"><i class="fas fa-link"></i></a>
+</h3>
+<p>We are now going to fit a Simple Linear Regression (SLR) model: a straight line that predicts the response from one predictor. (<a href="https://psu-spatial.github.io/Stat462-2026/T11_SLR.html">Background reading here: Dr G’s SLR tutorial</a>. <em>This link takes you to the website for my regression course.</em>)</p>
+<p><br></p>
+<ul>
+<li>
+<p><strong>[10A] Model summaries</strong></p>
+<ul>
+<li><p>Expand the box below and adjust my code to fit YOUR model. Save it as <code>MyModel</code>.</p></li>
+<li><p>Write out the equation of your model in your report, using the equation format and your own numbers.</p></li>
+<li><p>Make a scatterplot that includes the line of best fit.</p></li>
+<li><p>Print the olsrr model summary.</p></li>
+</ul>
+</li>
+</ul>
+<details><summary>
+Dr G’s code for 10A. Expand to read more
+</summary><p><br></p>
+<p><strong>Fit the model.</strong> The <code>lm</code> command means “linear model”. The formula is always written as <code>response ~ predictor</code>.</p>
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Fit the model and save it</span></span>
+<span><span class="va">MyModel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">percent_workhome</span> <span class="op">~</span> <span class="va">percent_housebroadband</span>, data <span class="op">=</span> <span class="va">Census.sf</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Print the intercept and the slope</span></span>
+<span><span class="va">MyModel</span></span></code></pre></div>
+<p><strong>Write the equation.</strong> R prints two numbers: the intercept (under <code>(Intercept)</code>) and the slope (under the name of your predictor). Copy the text below into the white (text) part of your report, then change the names and replace each ANS with your number.</p>
+<pre><code>$$\widehat{\text{PercentWorkHome}} = ANS + ANS \times \text{PercentBroadband}$$</code></pre>
+<p><em>The hat over the response means “the model’s prediction of”.</em></p>
+<p><strong>Add the line of best fit to a scatterplot.</strong></p>
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">Census.sf</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">percent_housebroadband</span>, y <span class="op">=</span> <span class="va">percent_workhome</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_smooth.html">geom_smooth</a></span><span class="op">(</span>method <span class="op">=</span> <span class="st">"lm"</span>, se <span class="op">=</span> <span class="cn">FALSE</span>, colour <span class="op">=</span> <span class="st">"red"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"% of households with broadband"</span>,</span>
+<span>       y <span class="op">=</span> <span class="st">"% of workers who work from home"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_classic</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Print the model summary.</strong></p>
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://olsrr.rsquaredacademy.com/reference/ols_regress.html">ols_regress</a></span><span class="op">(</span><span class="va">MyModel</span><span class="op">)</span></span></code></pre></div>
+<p><br></p>
+</details><p><br></p>
+<ul>
+<li>
+<p><strong>[10B] Interpret the line of best fit</strong> <br> Use the olsrr model summary from 10A. In your report, explain each of these in a sentence or two, in the context of income and education in Chicago:</p>
+<ul>
+<li><p><strong>The “effect size” (slope), with units.</strong> What is the slope, what are its units, and what does it mean in real life?</p></li>
+<li><p><strong>Whether the relationship is ‘significant’.</strong> State H0 and H1, the p-value and your conclusion.</p></li>
+<li><p><strong>R2.</strong> What is it, and what does it tell you about your model?</p></li>
+</ul>
+</li>
+</ul>
+<details><summary>
+How to read the olsrr model summary. Expand to read more
+</summary><p><br></p>
+<p>The summary has three tables.</p>
+<ul>
+<li><p><strong>Model Summary (top).</strong> Find <code>R-Squared</code>. This is the proportion of the variation in the response that is explained by the model. Multiply by 100 to get a percentage. <code>RMSE</code> is the typical size of the model’s mistakes, in the units of your response (percentage points).</p></li>
+<li>
+<p><strong>Parameter Estimates (bottom).</strong> The <code>Beta</code> column contains the intercept (first row) and the slope (second row).</p>
+<ul>
+<li><p><em>How I would write about my slope:</em> “For every extra percentage point of households with broadband, the percentage of workers who work from home goes up by [slope] percentage points, on average.”</p></li>
+<li><p>The <code>Sig</code> column is the p-value. For the slope, the test is H0: the slope is zero (the predictor tells us nothing about the response), against H1: the slope is not zero. A value printed as 0.000 means p &lt; 0.001.</p></li>
+<li><p><code>lower</code> and <code>upper</code> give a 95% confidence interval for each number.</p></li>
+</ul>
+</li>
+<li><p><strong>ANOVA (middle).</strong> You do not need this table today.</p></li>
+</ul>
+<p><br></p>
+</details><p><br></p>
+<ul>
+<li>
+<p><strong>[10C] Residuals and LINE</strong> <br><em>A residual is the mistake that the model makes for one census tract: residual = actual value - predicted value. A POSITIVE residual means the model’s guess was too LOW. A NEGATIVE residual means the model’s guess was too HIGH.</em></p>
+<ul>
+<li><p><strong>Look at the residual plots.</strong> Expand the first box below and make the three residual plots for your model.</p></li>
+<li><p><strong>Explain LINE.</strong> In your report, write a sentence each on whether your model meets Linearity, Normality and Equal variance, saying which plot you used and what you saw.</p></li>
+<li><p><strong>Look at the Moran’s I/LISA of the residuals.</strong> Expand the second box below. Add the residuals to your data, then make a residual map, a Moran scatterplot, a Moran’s I test and a LISA map of the residuals.</p></li>
+<li>
+<p><strong>Explain Independence.</strong> In your report:</p>
+<ul>
+<li>Write out the Moran’s I hypothesis test for your residuals (H0, H1, test statistic, p-value, conclusion).</li>
+<li>Name one part of Chicago where your model’s guesses are too low, and one where they are too high.</li>
+<li>Explain whether your model meets the Independence assumption.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<details><summary>
+LINE and Dr G’s code for the residual plots. Expand to read more
+</summary><p><br></p>
+<p>Linear regression makes four assumptions. If they are broken, we cannot trust the p-values and confidence intervals in the model summary.</p>
+<table style="width:99%;" class="table table-sm">
+<colgroup>
+<col width="15%">
+<col width="40%">
+<col width="43%">
+</colgroup>
+<thead><tr class="header">
+<th>Assumption</th>
+<th>What it means</th>
+<th>How to check</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<strong>L</strong>inearity</td>
+<td>The relationship is a straight line, not a curve</td>
+<td>Residual vs fitted plot: no curve or bend in the points</td>
+</tr>
+<tr class="even">
+<td>
+<strong>I</strong>ndependence</td>
+<td>The mistake in one tract tells you nothing about the
+mistake in another tract</td>
+<td>None of the plots in this box can check this. For spatial
+data we need a map. See the next box.</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>N</strong>ormality</td>
+<td>The residuals follow a bell-shaped curve</td>
+<td>QQ plot: points follow the line. Histogram: bell-shaped</td>
+</tr>
+<tr class="even">
+<td>
+<strong>E</strong>qual variance</td>
+<td>The spread of the residuals is the same everywhere
+along the line</td>
+<td>Residual vs fitted plot: an even band, not a fan or funnel</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Residual vs fitted plot (Linearity and Equal variance)</span></span>
+<span><span class="fu"><a href="https://olsrr.rsquaredacademy.com/reference/ols_plot_resid_fit.html">ols_plot_resid_fit</a></span><span class="op">(</span><span class="va">MyModel</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># QQ plot (Normality)</span></span>
+<span><span class="fu"><a href="https://olsrr.rsquaredacademy.com/reference/ols_plot_resid_qq.html">ols_plot_resid_qq</a></span><span class="op">(</span><span class="va">MyModel</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Histogram of the residuals (Normality)</span></span>
+<span><span class="fu"><a href="https://olsrr.rsquaredacademy.com/reference/ols_plot_resid_hist.html">ols_plot_resid_hist</a></span><span class="op">(</span><span class="va">MyModel</span><span class="op">)</span></span></code></pre></div>
+<p><em>We are looking at these at a high level. Real data is never perfect. You are looking for obvious problems.</em></p>
+<p><br></p>
+</details><details><summary>
+Dr G’s code for mapping and testing the residuals. Expand to read more
+</summary><p><br></p>
+<p><strong>Add the predictions and residuals to your data.</strong> This makes two new columns in <code>Census.sf</code>.</p>
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">Census.sf</span><span class="op">$</span><span class="va">Predicted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html">predict</a></span><span class="op">(</span><span class="va">MyModel</span><span class="op">)</span></span>
+<span><span class="va">Census.sf</span><span class="op">$</span><span class="va">Residual</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/residuals.html">residuals</a></span><span class="op">(</span><span class="va">MyModel</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Map the residuals.</strong> Red tracts are where my model’s guess was too low, and blue tracts are where it was too high. If the residuals were independent, the reds and blues would be scattered at random across the city.</p>
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tmap_mode.html">tmap_mode</a></span><span class="op">(</span><span class="st">"view"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_shape.html">tm_shape</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_polygons.html">tm_polygons</a></span><span class="op">(</span>fill       <span class="op">=</span> <span class="st">"Residual"</span>,</span>
+<span>              fill_alpha <span class="op">=</span> <span class="fl">0.6</span>,</span>
+<span>              col        <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>              id         <span class="op">=</span> <span class="st">"NAME"</span>,</span>
+<span>              fill.scale <span class="op">=</span> <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_scale_continuous.html">tm_scale_continuous</a></span><span class="op">(</span>values <span class="op">=</span> <span class="st">"-brewer.rd_bu"</span>, midpoint <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
+<span>              fill.legend <span class="op">=</span> <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_legend.html">tm_legend</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Residual (percentage points)"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Moran scatterplot and Moran’s I test of the residuals.</strong> This is the same test as Project 2, applied to the Residual column. I have chosen a two-sided test.</p>
+<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">moran_scatterplot</span><span class="op">(</span>data       <span class="op">=</span> <span class="va">Census.sf</span>,</span>
+<span>                  variable   <span class="op">=</span> <span class="st">"Residual"</span>,</span>
+<span>                  label      <span class="op">=</span> <span class="st">"NAME"</span>,</span>
+<span>                  neighbours <span class="op">=</span> <span class="va">NeighbourMatrix</span>,</span>
+<span>                  weights    <span class="op">=</span> <span class="va">WeightsMatrix</span>,</span>
+<span>                  title      <span class="op">=</span> <span class="st">"Residuals: work from home model"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/sfdep/man/global_moran_test.html">global_moran_test</a></span><span class="op">(</span><span class="va">Census.sf</span><span class="op">$</span><span class="va">Residual</span>,</span>
+<span>                  <span class="va">NeighbourMatrix</span>,</span>
+<span>                  <span class="va">WeightsMatrix</span>,</span>
+<span>                  zero.policy <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                  alternative <span class="op">=</span> <span class="st">"two.sided"</span><span class="op">)</span></span></code></pre></div>
+<p><strong>LISA map of the residuals.</strong> Remember to make the code chunk a good size, e.g. <code>{r, fig.width=7, fig.height=6}</code>.</p>
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">lisa_map</span><span class="op">(</span>data        <span class="op">=</span> <span class="va">Census.sf</span>,</span>
+<span>         variable    <span class="op">=</span> <span class="st">"Residual"</span>,</span>
+<span>         label       <span class="op">=</span> <span class="st">"NAME"</span>,</span>
+<span>         neighbours  <span class="op">=</span> <span class="va">NeighbourMatrix</span>,</span>
+<span>         weights     <span class="op">=</span> <span class="va">WeightsMatrix</span>,</span>
+<span>         title       <span class="op">=</span> <span class="st">"LISA of residuals: work from home model"</span>,</span>
+<span>         data_source <span class="op">=</span> <span class="st">"ACS 2020-2024"</span><span class="op">)</span></span></code></pre></div>
+<p><strong>How to read a LISA map of residuals.</strong></p>
+<ul>
+<li>
+<strong>High-High:</strong> a cluster of neighbouring tracts where the model’s guesses were all too LOW.</li>
+<li>
+<strong>Low-Low:</strong> a cluster of neighbouring tracts where the model’s guesses were all too HIGH.</li>
+<li>
+<strong>High-Low and Low-High:</strong> a tract where the model’s mistake was in the opposite direction to its neighbours.</li>
+</ul>
+<p><em>If the model had explained everything that varies across the city, the mistakes would be scattered at random and almost every tract would be “Not significant”.</em></p>
+<p><br></p>
+</details><hr>
+<p><br><br></p>
+</div>
+</div>
+<div id="part-f-reflection" class="section level2 unnumbered">
+<h2>PART F: REFLECTION<a class="anchor" aria-label="anchor" href="#part-f-reflection"><i class="fas fa-link"></i></a>
+</h2>
+<p>Finally, reflect on what you found. Write your answers under the Reflection heading in your report.</p>
+<ul>
+<li><p><strong>Suggest what is missing.</strong> Look at where your model’s guesses are too low and too high. Suggest at least one additional variable that might improve the model, and explain why it would help in those specific parts of Chicago.</p></li>
+<li><p><strong>Think through what it means to break independence.</strong> Your model summary in Step 10 included a p-value and a confidence interval for the slope. Based on your results in 10C, explain whether you trust them, and why.</p></li>
+</ul>
+<details><summary>
+A hint for the second question. Expand to read more
+</summary><p><br></p>
+<ul>
+<li><p>When residuals are independent, every census tract gives the model a new piece of information.</p></li>
+<li><p>When neighbouring tracts have similar residuals, they are partly repeating each other. Your 789 tracts then contain less information than 789 independent observations would.</p></li>
+<li><p>What would that do to how confident the model <em>thinks</em> it is, compared with how confident it <em>should</em> be?</p></li>
+</ul>
+<p><br></p>
+</details><p><br><br></p>
+<div id="congrats-finished-4" class="section level3 unnumbered">
+<h3>
+<strong>Congrats! Finished!</strong><a class="anchor" aria-label="anchor" href="#congrats-finished-4"><i class="fas fa-link"></i></a>
+</h3>
+</div>
+</div>
+<div id="what-to-submit-7" class="section level2 unnumbered">
+<h2>WHAT TO SUBMIT<a class="anchor" aria-label="anchor" href="#what-to-submit-7"><i class="fas fa-link"></i></a>
+</h2>
+<p><br></p>
+<div id="if-you-are-using-your-own-computer-7" class="section level3 unnumbered">
+<h3>If you are using your own computer<a class="anchor" aria-label="anchor" href="#if-you-are-using-your-own-computer-7"><i class="fas fa-link"></i></a>
+</h3>
+<ul>
+<li><p>Press knit one final time.
+You will have created two files; a <code>.Rmd</code> file containing your code and a <code>.html</code> file for viewing your finished document.</p></li>
+<li><p>Find the html and RmD files in your Lab 6 folder on your computer.
+Double click the html file to open it in your browser and check it’s the one you want to submit.</p></li>
+<li><p>Check that your census API key is NOT in your report.</p></li>
+<li><p><strong>You need to submit BOTH of these files on the relevant Canvas assignment page.</strong></p></li>
+</ul>
+<div class="figure">
+<span style="display:block;" id="fig:L6-Submit"></span>
+<img src="index_images/im_T1_WhattoSubmit.png" alt="Find them in your GEOG364 folder on your computer" width="100%"><p class="caption">
+Figure 0.20: Find them in your GEOG364 folder on your computer
+</p>
+</div>
+<p><br></p>
+</div>
+<div id="if-you-are-using-posit-cloud-online-7" class="section level3 unnumbered">
+<h3>If you are using Posit Cloud online<a class="anchor" aria-label="anchor" href="#if-you-are-using-posit-cloud-online-7"><i class="fas fa-link"></i></a>
+</h3>
+<ul>
+<li><p>Press knit one final time. You will have created two files; a <code>.Rmd</code> file containing your code and a <code>.html</code> file for viewing your finished document.</p></li>
+<li><p>Go to the files tab and click on the little check-box by the RmD file.
+Then click the blue “more button” and press export.
+Save onto your computer.</p></li>
+<li><p>Uncheck the .RmD box and click the box by the html file.
+Then click the blue “more button” and press export.
+Save onto your computer.</p></li>
+<li><p>Check that your census API key is NOT in your report.</p></li>
+<li><p><strong>You need to submit BOTH of these files on the relevant Canvas assignment page.</strong></p></li>
+</ul>
+<div class="figure">
+<span style="display:block;" id="fig:L6-CloudDownload"></span>
+<img src="index_images/im_T1_CloudSubmit.png" alt="How do download the files from PositCloud" width="100%"><p class="caption">
+Figure 0.21: How do download the files from PositCloud
+</p>
+</div>
+<p><br><br></p>
+</div>
+</div>
+<div id="CheckGradeL6" class="section level2 unnumbered">
+<h2>CHECK YOUR GRADE!<a class="anchor" aria-label="anchor" href="#CheckGradeL6"><i class="fas fa-link"></i></a>
+</h2>
+<div id="rubric-6" class="section level3 unnumbered">
+<h3>RUBRIC<a class="anchor" aria-label="anchor" href="#rubric-6"><i class="fas fa-link"></i></a>
+</h3>
+<p>See canvas</p>
+
+</div>
+</div>
+</div>
+
+
+
+
+
+
+  <div class="chapter-nav">
+<div class="prev"><a href="Project2.html">Project 2</a></div>
+<div class="next"><a href="T1_Projects.html"><span class="header-section-number">1</span> Projects/Starting each lab</a></div>
+</div></main><div class="col-md-3 col-lg-2 d-none d-md-block sidebar sidebar-chapter">
+    <nav id="toc" data-toggle="toc" aria-label="On this page"><h2>On this page</h2>
+      <ul class="nav navbar-nav">
+<li><a class="nav-link" href="#lab-6---regression-and-spatial-residuals">Lab 6 - Regression and spatial residuals</a></li>
+<li>
+<a class="nav-link" href="#about-the-lab-1">About the lab</a><ul class="nav navbar-nav"><li><a class="nav-link" href="#lab-aim-2">Lab aim</a></li></ul>
+</li>
+<li><a class="nav-link" href="#part-a-experiment-overview">PART A: EXPERIMENT OVERVIEW</a></li>
+<li>
+<a class="nav-link" href="#part-b-set-up">PART B: SET-UP</a><ul class="nav navbar-nav">
+<li><a class="nav-link" href="#step-1-set-overall-parameters">STEP 1: Set overall parameters</a></li>
+<li><a class="nav-link" href="#step-2-getinstall-a-census-api-key">STEP 2: Get/install a Census API key</a></li>
+<li><a class="nav-link" href="#step-3-download-census-data">STEP 3: Download census data</a></li>
+<li><a class="nav-link" href="#step-4-download-bordersdomain">STEP 4: Download borders/domain</a></li>
+</ul>
+</li>
+<li>
+<a class="nav-link" href="#part-c-data-wrangling">PART C: DATA WRANGLING</a><ul class="nav navbar-nav">
+<li><a class="nav-link" href="#step-5-geographicvariable-selection">STEP 5: Geographic/variable selection</a></li>
+<li><a class="nav-link" href="#step-6-account-for-missing-data">STEP 6: Account for missing data</a></li>
+<li><a class="nav-link" href="#step-7-calculate-spatial-weights">STEP 7: Calculate spatial weights</a></li>
+</ul>
+</li>
+<li>
+<a class="nav-link" href="#part-d-mapslisagetis">PART D: MAPS/LISA/GETIS</a><ul class="nav navbar-nav"><li><a class="nav-link" href="#step-8-initial-maps">STEP 8: Initial maps</a></li></ul>
+</li>
+<li>
+<a class="nav-link" href="#part-e-regression">PART E: REGRESSION</a><ul class="nav navbar-nav">
+<li><a class="nav-link" href="#step-9-relationships">STEP 9: Relationships</a></li>
+<li><a class="nav-link" href="#step-10-simple-linear-regression">STEP 10: Simple Linear Regression</a></li>
+</ul>
+</li>
+<li>
+<a class="nav-link" href="#part-f-reflection">PART F: REFLECTION</a><ul class="nav navbar-nav"><li><a class="nav-link" href="#congrats-finished-4">Congrats! Finished!</a></li></ul>
+</li>
+<li>
+<a class="nav-link" href="#what-to-submit-7">WHAT TO SUBMIT</a><ul class="nav navbar-nav">
+<li><a class="nav-link" href="#if-you-are-using-your-own-computer-7">If you are using your own computer</a></li>
+<li><a class="nav-link" href="#if-you-are-using-posit-cloud-online-7">If you are using Posit Cloud online</a></li>
+</ul>
+</li>
+<li>
+<a class="nav-link" href="#CheckGradeL6">CHECK YOUR GRADE!</a><ul class="nav navbar-nav"><li><a class="nav-link" href="#rubric-6">RUBRIC</a></li></ul>
+</li>
+</ul>
+
+      <div class="book-extra">
+        <ul class="list-unstyled">
+          
+        </ul>
+</div>
+    </nav>
+</div>
+
+</div>
+</div> <!-- .container -->
+
+<footer class="bg-primary text-light mt-5"><div class="container"><div class="row">
+
+  <div class="col-12 col-md-6 mt-3">
+    <p>"<strong>R code example</strong>" was written by Dr Helen Greatrex. It was last built on 2026-11-17.</p>
+  </div>
+
+  <div class="col-12 col-md-6 mt-3">
+    <p>This book was built by the <a class="text-light" href="https://bookdown.org">bookdown</a> R package.</p>
+  </div>
+
+</div></div>
+</footer><!-- dynamically load mathjax for compatibility with self-contained --><script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    var src = "true";
+    if (src === "" || src === "true") src = "https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/latest.js?config=TeX-MML-AM_CHTML";
+    if (location.protocol !== "file:")
+      if (/^https?:/.test(src))
+        src = src.replace(/^https?:/, '');
+    script.src = src;
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script><script type="text/x-mathjax-config">const popovers = document.querySelectorAll('a.footnote-ref[data-toggle="popover"]');
+for (let popover of popovers) {
+  const div = document.createElement('div');
+  div.setAttribute('style', 'position: absolute; top: 0, left:0; width:0, height:0, overflow: hidden; visibility: hidden;');
+  div.innerHTML = popover.getAttribute('data-content');
+
+  var has_math = div.querySelector("span.math");
+  if (has_math) {
+    document.body.appendChild(div);
+    MathJax.Hub.Queue(["Typeset", MathJax.Hub, div]);
+    MathJax.Hub.Queue(function() {
+      popover.setAttribute('data-content', div.innerHTML);
+      document.body.removeChild(div);
+    })
+  }
+}
+</script>
+</body>
+</html>

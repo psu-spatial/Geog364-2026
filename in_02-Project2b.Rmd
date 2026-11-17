@@ -52,7 +52,9 @@ library(osmdata)
 
 **The original Project 2 requirements and grading rubric are unchanged. The additional examples, suggested word counts and guidance in these revised instructions are intended to help you understand what good work looks like, and do not introduce new requirements. 
 
-This is a rewrite of the project 2 instructions. I'm asking you to do exactly the same thing as before, but I have included a lot more detail about what I mean by terms like "explore the data".  To do this, I broke up Step 6 into 3 parts (introduction/background, then making the maps & statistics, then writing up your interpretation). You don't *have* to use this, but I hope it is helpful.
+This is a rewrite of the project 2 instructions. 
+
+I'm asking you to do exactly the same thing as before, but I have included a lot more detail about what I mean by terms like "explore the data".  To do this, I broke up Step 6 into 3 parts (introduction/background, then making the maps & statistics, then writing up your interpretation). You don't *have* to use this, but I hope it is helpful.
 
 -  **If you haven't started or you're only partway through the lab,** I suggest using these new instructions 
  
@@ -60,7 +62,7 @@ This is a rewrite of the project 2 instructions. I'm asking you to do exactly th
 
 <br>
 
-### Lab aim {.unnumbered}
+### Lab aim {.unnumbered} 
 
 The aim of this lab is to showcase your ability to think about spatial EDA, distance/neighbourhood and autocorrelation.
 

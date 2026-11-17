@@ -18,6 +18,8 @@ fig:L5-CloudDownload
 fig:P2-XKCD
 fig:P2-Submit
 fig:P2-CloudDownload
+fig:L6-Submit
+fig:L6-CloudDownload
 fig:im-T1-ProjectCloud
 fig:im-T1-Projectcheck
 fig:im-T2-friendlytext
