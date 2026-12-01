@@ -1,0 +1,795 @@
+# TUTORIAL: Simple Linear Regression {#T16_Regression}
+
+```{r reg2026-options, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, eval = TRUE, message = FALSE, warning = FALSE,
+                      results = "markup", error = FALSE)
+```
+
+In this tutorial, we are going to see if we can predict the percentage of workers who work from home in each census tract in Chicago, using the percentage of households with broadband. We are then going to look at where our model goes wrong, and use Moran's I and LISA to see if the mistakes have a spatial pattern.
+
+By the end of the tutorial, you should be able to run a simple linear regression model, explain the slope, intercept, p-value, RMSE and R², and assess whether the model meets the LINE assumptions.
+
+<br>
+
+### Getting the data {.unnumbered}
+
+This tutorial builds on the data in Lab 6. I have used the same study area, Census variables, map projection and method of selecting census tracts. **My example variables are different to the ones you are investigating in Lab 6.** If you have already loaded and cleaned your data in Lab 6, you can use that data instead when you are working interactively. Check that you have both of my example columns if you want to reproduce my analysis. If you are knitting this tutorial as a separate Rmd, run the data-loading chunk below. Work in a separate copy of your lab data so that you do not overwrite your own income and education columns.
+
+#### Install Dr G's new LISA package {.unnumbered}
+
+I made a package called `sfdepmap` to make it easier to make Moran scatterplots, LISA maps and Getis-Ord maps. You install it in a slightly different way to other packages ([package website](https://psu-spatial.r-universe.dev/sfdepmap)).
+
+- Remove the `#` from the line below and run it ONCE in the Console (just like you only go to the app store once).
+- Then put the `#` back. You can now load the package in the same way as any other library.
+- Install any other missing packages normally, using the Packages/Install button in R-Studio. Use tmap version 4. If you have olsrr version 0.7.0, update it to 0.7.1 or later; version 0.7.0 had errors in its RMSE and some normality calculations.
+
+```{r reg2026-install, eval=FALSE}
+#install.packages("sfdepmap", repos = c("https://psu-spatial.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+```{r reg2026-libraries}
+library(tidyverse)   # data wrangling and plots
+library(tidycensus)  # download census data
+library(tigris)      # census boundaries
+library(sf)          # spatial data
+library(spdep)       # spatial statistics
+library(sfdep)       # neighbours and spatial weights
+library(sfdepmap)    # Dr G's new package
+library(tmap)        # maps (version 4)
+library(plotly)      # interactive scatterplots
+library(olsrr)       # regression summaries and residual plots
+library(dplyr)       # put dplyr last for select/filter
+```
+
+<br>
+
+<details>
+<summary>**Code to load the example data (expand if needed)**</summary>
+
+<br>
+
+We can load our data from the census and tidy it up before plotting. See Lab 6 for a more detailed explanation of each command. You will need a Census API key; install it ONCE in your Console using `census_api_key("YOUR_KEY", install = TRUE)` and completely restart R-Studio. Do not put your key in your Rmd file.
+
+We are using the 2020–2024 American Community Survey (ACS) five-year estimates. I download the eleven variables from Lab 6 so I can use the same missing-data selection, but will only model the two variables below.
+
+| Our name | Census code | What it counts |
+|:--|:--|:--|
+| `work.total` | B08101_001 | Workers aged 16+ |
+| `work.home` | B08101_049 | Workers aged 16+ who work from home |
+| `internet.total` | B28002_001 | Households |
+| `internet.broadband` | B28002_004 | Households with a broadband subscription (Census definition) |
+
+```{r reg2026-download, results='hide'}
+#----------------------------------------------------------------------
+# Overall parameters
+#----------------------------------------------------------------------
+MyState      <- "IL"
+MyProjection <- 26916   # NAD83 / UTM zone 16N (metres)
+options(tigris_use_cache = TRUE)
+
+#----------------------------------------------------------------------
+# Download the census data for every tract in Illinois
+#----------------------------------------------------------------------
+State_Census.sf <- get_acs(survey = "acs5", year = 2024,
+                           geography = "tract", state = MyState,
+                           variables = c(
+                             total_pop          = "B01003_001",
+                             total_house        = "B25001_001",
+                             income.total       = "B06010_001",
+                             income.gt75        = "B06010_011",
+                             edu.total          = "B06009_001",
+                             edu.bachelors      = "B06009_005",
+                             edu.graduate       = "B06009_006",
+                             work.total         = "B08101_001",
+                             work.home          = "B08101_049",
+                             internet.total     = "B28002_001",
+                             internet.broadband = "B28002_004"),
+                           geometry = TRUE, output = "wide")
+
+# Keep the estimates (E) and rename them. We are not using the
+# margins of error (M) in this introductory example.
+State_Census.sf <- dplyr::select(State_Census.sf, GEOID, NAME,
+                                  total_pop          = total_popE,
+                                  total_house        = total_houseE,
+                                  income_total       = income.totalE,
+                                  income_gt75        = income.gt75E,
+                                  edu_total          = edu.totalE,
+                                  edu_bachelors      = edu.bachelorsE,
+                                  edu_graduate       = edu.graduateE,
+                                  work_total         = work.totalE,
+                                  work_home          = work.homeE,
+                                  internet_total     = internet.totalE,
+                                  internet_broadband = internet.broadbandE)
+
+#----------------------------------------------------------------------
+# Download Chicago's city limits and set the map projections to match
+#----------------------------------------------------------------------
+State_Places  <- places(state = MyState, cb = TRUE, year = 2024)
+CityBorder.sf <- dplyr::filter(State_Places, NAME == "Chicago")
+stopifnot(nrow(CityBorder.sf) == 1)
+
+State_Census.sf <- st_transform(State_Census.sf, MyProjection) %>% st_make_valid()
+CityBorder.sf   <- st_transform(CityBorder.sf, MyProjection) %>% st_make_valid()
+
+# Keep a WHOLE tract if its centre point falls within the city limits.
+# This way its population/percentages still relate to its shape.
+Tract_Centres   <- st_centroid(State_Census.sf)
+Centres_In_City <- st_filter(Tract_Centres, CityBorder.sf)
+Census.sf       <- dplyr::filter(State_Census.sf, GEOID %in% Centres_In_City$GEOID)
+
+#----------------------------------------------------------------------
+# Work out the area, densities and percentages (same as Lab 6)
+#----------------------------------------------------------------------
+Census.sf$AREA_km2 <- as.numeric(st_area(Census.sf))/1000000
+
+Census.sf <- transmute(Census.sf, GEOID, NAME, AREA_km2,
+                       total_pop, total_house,
+                       pop_density_km2        = total_pop / AREA_km2,
+                       house_density_km2      = total_house / AREA_km2,
+                       percent_income_gt75    = 100 * income_gt75 / income_total,
+                       percent_BAdegree       = 100 * (edu_bachelors + edu_graduate) / edu_total,
+                       percent_workhome       = 100 * work_home / work_total,
+                       percent_housebroadband = 100 * internet_broadband / internet_total)
+
+#----------------------------------------------------------------------
+# Remove empty tracts, tracts with very few people and missing values
+#----------------------------------------------------------------------
+Census.sf <- Census.sf %>%
+  dplyr::filter(!st_is_empty(geometry), AREA_km2 > 0, total_pop >= 30) %>%
+  drop_na() %>%
+  dplyr::filter(if_all(where(is.numeric), is.finite)) %>%
+  st_make_valid()
+
+# Remove islands using the same touching rule as Lab 6
+Census.sf$n_touching <- lengths(st_touches(Census.sf))
+Census.sf <- dplyr::filter(Census.sf, n_touching > 0)
+```
+
+We will be using ROOK neighbours later in the tutorial. A tract that only touches another at a corner might pass the check above, so I also check for tracts with no rook neighbours in the next section. This means that the regression and the spatial analysis will use the same rows.
+
+</details>
+
+<br>
+
+```{r reg2026-final-data}
+# Keep just the columns that we need for this example
+Census.sf <- dplyr::select(Census.sf, GEOID, NAME,
+                           percent_workhome, percent_housebroadband)
+
+# Check for missing data and tracts with no rook neighbours BEFORE fitting
+Census.sf <- Census.sf %>%
+  dplyr::filter(is.finite(percent_workhome), is.finite(percent_housebroadband))
+NeighbourMatrix <- st_contiguity(Census.sf, queen = FALSE)
+Census.sf <- Census.sf[spdep::card(NeighbourMatrix) > 0, ]
+CityBorder.sf <- st_union(Census.sf)
+
+# Check the two columns
+summary(st_drop_geometry(Census.sf)[, c("percent_workhome", "percent_housebroadband")])
+nrow(Census.sf)
+```
+
+I have `r nrow(Census.sf)` census tracts in my analysis. Each row is one census tract and each tract has two percentages. I have kept the whole tract, so these percentages relate to the whole polygon. If your number differs slightly from the Lab 6 checkpoint, check the additional rook-neighbour and finite-value filters above.
+
+<br><br>
+
+## STEP 1. Exploring the relationship {#Reg26_Explore}
+
+### What are we trying to predict?
+
+- **Object of analysis:** A single census tract.
+- **Study area:** The City of Chicago, Illinois.
+- **Response variable, y (the thing we are trying to predict):** Percentage of workers aged 16+ who work from home per tract (`percent_workhome`).
+- **Predictor variable, x (the thing we are using to make our prediction):** Percentage of households with a broadband subscription per tract (`percent_housebroadband`).
+
+I might expect a tract where more households have access to broadband to also have more people who work from home. Is that actually the case? And if I know the broadband percentage for a tract, how well can I guess the work-from-home percentage?
+
+### Initial scatterplot
+
+Start with a scatterplot. The response variable ALWAYS goes on the y-axis and the predictor goes on the x-axis. Each dot in the plot is one census tract.
+
+```{r reg2026-scatter, fig.width=7, fig.height=5}
+# Make the plot and save it
+MyScatter <- ggplot(Census.sf, aes(x = percent_housebroadband,
+                                   y = percent_workhome,
+                                   label = NAME)) +
+  geom_point(alpha = 0.5) +
+  labs(x = "% of households with broadband",
+       y = "% of workers who work from home") +
+  theme_classic()
+
+# Make it interactive
+# Hover over a point to find its census tract name
+ggplotly(MyScatter)
+```
+
+When I describe a scatterplot, I look at four things:
+
+- **Direction:** As the percentage of households with broadband increases, does the percentage of workers who work from home tend to increase or decrease?
+- **Form:** Is the pattern approximately a straight line? Is it curved? Are there separate groups of points?
+- **Strength:** How closely do the points follow the pattern? If I knew x, how easy would it be to guess y?
+- **Unusual observations:** Are there tracts that sit apart from the rest of the cloud? Use the interactive plot to find their names. Do not delete them just because they are unusual!
+
+```{r reg2026-explore-summary, echo=FALSE}
+# Descriptive evidence to accompany the interactive scatterplot.
+# Equal-count groups are a way of looking at the form of the relationship.
+D <- st_drop_geometry(Census.sf)
+r_xy <- cor(D$percent_housebroadband, D$percent_workhome)
+form_table <- D %>% mutate(group = ntile(percent_housebroadband, 5)) %>%
+  group_by(group) %>% summarise(x = median(percent_housebroadband),
+                                y = median(percent_workhome), .groups = "drop")
+knitr::kable(form_table, digits = 1, col.names = c("Broadband group", "Median broadband (%)", "Median work from home (%)"))
+```
+
+**My example:** The direction of the linear association is `r if (r_xy > 0) "positive (tracts with more broadband tend to have more home-workers)" else if (r_xy < 0) "negative (tracts with more broadband tend to have fewer home-workers)" else "neither positive nor negative"`. The correlation is `r round(r_xy, 2)`, so the linear association is `r if (abs(r_xy) >= .7) "fairly strong" else if (abs(r_xy) >= .4) "moderate" else "weak"` (these are rough descriptions, not formal cut-offs). The median work-from-home percentages across the five broadband groups are `r paste(round(form_table$y, 1), collapse = ", ")`%. The change in the median response from one group to the next is `r paste(round(diff(form_table$y), 1), collapse = ", ")` percentage points. `r if (all(diff(form_table$y) > 0)) "The medians increase consistently across the groups." else if (all(diff(form_table$y) < 0)) "The medians decrease consistently across the groups." else "The medians do not change consistently in one direction."` Look at the table and the scatterplot together: do the changes between groups look roughly proportional to the changes in broadband, or does the trend steepen or flatten? The table is a guide; we will check the form of the relationship more carefully using the residuals.
+
+```{r reg2026-unusual, echo=FALSE}
+# Two ways a tract can stand out: extreme x/y, or unusual y for nearby x.
+# A preliminary line is used here solely to flag points to inspect.
+quick_fit <- lm(percent_workhome ~ percent_housebroadband, data = D)
+D$distance_from_line <- residuals(quick_fit)
+Unusual <- bind_rows(
+  slice_min(D, percent_housebroadband, n=1, with_ties=FALSE) %>% mutate(Reason="Lowest broadband"),
+  slice_max(D, percent_workhome, n=1, with_ties=FALSE) %>% mutate(Reason="Highest work from home"),
+  slice_max(D, distance_from_line, n=1, with_ties=FALSE) %>% mutate(Reason="Farthest above preliminary line"),
+  slice_min(D, distance_from_line, n=1, with_ties=FALSE) %>% mutate(Reason="Farthest below preliminary line"))
+knitr::kable(select(Unusual, Reason, NAME, percent_housebroadband, percent_workhome), digits=1,
+             col.names=c("Why I would investigate", "Tract name", "Broadband (%)", "Work from home (%)"))
+```
+
+For example, `r Unusual$NAME[1]` stands out as the tract with the lowest broadband percentage, and `r Unusual$NAME[3]` has the largest positive difference from the preliminary straight-line trend. Find these tracts on the scatterplot. Are they unusual because of their x value, their y value, or because they do not fit the overall relationship? If a point looks strange, I would check its location, its original Census counts and margins of error before deciding whether there is a problem with the data.
+
+### The ecological fallacy (and causation)
+
+*I might want to know whether a person with broadband is more likely to work from home. But we don't have data for individual people!* We can see if **census tracts** with more broadband tend to have a higher percentage of workers working from home. We cannot tell if the individual workers who work from home are the people with broadband. Mixing these two objects of analysis up is called the **ecological fallacy**.
+
+Even if there is a strong relationship, there could be other explanations. For example, tracts with more people working in occupations that can be done from home might also have higher incomes and more broadband subscriptions. We can use broadband to make a prediction without having demonstrated that broadband caused the difference.
+
+<br><br>
+
+## STEP 2. Regression basics {#Reg26_Basics}
+
+### Theory refresh (don't skip!)
+
+If none of the summary below makes sense, this is a useful overview: <https://towardsdatascience.com/linear-regression-explained-1b36f97b7572/> (Jason Wong, 2020).
+
+Regression helps us understand how one variable changes in relation to another. A simple linear regression line shows the general trend between two variables (the "line of best fit") and gives us a way to describe that trend using an equation:
+
+**ŷ = b₀ + b₁x**
+
+- ŷ is the predicted value of our response variable, y, for a given value of our predictor variable, x. The little hat on top means "predicted".
+- b₀ is the **intercept**, the value of y where the line crosses the y-axis (when x = 0).
+- b₁ is the **slope** or gradient of the line. How much does the predicted value of y change if x increases by one unit? This is our measure of effect size.
+
+![Basic regression example. Each dot is an individual object.](index_images/pg_364Lab7_TutRegression_BasicCartoon.png){width="90%"}
+
+### How do we find the line of best fit?
+
+We know that the value of y for every object in our study isn't going to end up EXACTLY on the line. The amount left over is called a **residual** (the mistake made by our model).
+
+**eᵢ = yᵢ − ŷᵢ**
+
+For each tract, take the observed value and subtract the value predicted by the line. These are the vertical distances between the dots and the line in the cartoon.
+
+- If the actual percentage is 20% and the model predicts 15%, the residual is +5 percentage points. The model's guess is too LOW.
+- If the actual percentage is 10% and the model predicts 15%, the residual is -5 percentage points. The model's guess is too HIGH.
+
+We could draw a huge number of straight lines through our scatterplot. Which is the best one? In ordinary least squares regression (OLS), we square each residual and add them all together. We choose the slope and intercept which make this **sum of squared residuals** as small as possible.
+
+**Sum of squared residuals = Σ (yᵢ − ŷᵢ)²**
+
+The Σ symbol means add up the squared residuals for all n tracts.
+
+Why square them? Positive and negative mistakes would otherwise cancel each other out, and squaring also gives larger mistakes more weight.
+
+<br><br>
+
+## STEP 3. Regression modelling in R {#Reg26_Model}
+
+### Fit the model
+
+The `lm()` command means "linear model". The formula is always written as `response ~ predictor`. You apply it to the table containing your data and give the model a name. Here I have called mine `MyModel`.
+
+```{r reg2026-lm}
+MyModel <- lm(percent_workhome ~ percent_housebroadband, data = Census.sf)
+
+# Print the intercept and the slope
+MyModel
+```
+
+If you type `summary(modelname)`, where modelname is the name YOU chose for your model, you will see a load of statistics. Here is my annotated example from an earlier tutorial, showing where to find the estimates of slope and intercept. The numbers and variable names in the cartoon are from a different regression.
+
+![How to read the coefficients in an R model summary (earlier example).](index_images/pg_364Lab7_Regression_2021_fig8.png){width="90%"}
+
+```{r reg2026-summary}
+summary(MyModel)
+```
+
+### Write out the equation
+
+```{r reg2026-coefficients, include=FALSE}
+b0 <- unname(coef(MyModel)[1])
+b1 <- unname(coef(MyModel)[2])
+```
+
+My regression equation is:
+
+**Predicted % working from home = `r round(b0, 3)` `r if (b1 < 0) "−" else "+"` `r round(abs(b1), 3)` × (% households with broadband)**
+
+To write this equation yourself, put the following in the WHITE (text) part of your Rmd report and replace ANS with your own coefficients. The double asterisks make the equation bold; you do not need any special equation formatting. Remember to change a plus sign to a minus sign if your slope is negative.
+
+```markdown
+**Predicted % working from home = ANS + ANS × (% households with broadband)**
+```
+
+### Update the plot
+
+For a report or presentation, we want a neat scatterplot with a line of best fit. I am using `geom_abline()` here so the line comes directly from our saved model. This is the same line that we would get using `geom_smooth(method = "lm", se = FALSE)`.
+
+```{r reg2026-fit-plot, fig.width=7, fig.height=5}
+ggplot(Census.sf, aes(x = percent_housebroadband, y = percent_workhome)) +
+  geom_point(colour = "grey50", alpha = 0.6) +
+  geom_abline(intercept = coef(MyModel)[1], slope = coef(MyModel)[2],
+              colour = "steelblue", linewidth = 1) +
+  labs(x = "Households with broadband (%)",
+       y = "Workers who work from home (%)",
+       title = "Working from home and broadband in Chicago",
+       caption = "Source: ACS 2020–2024 | Each point is a census tract") +
+  theme_bw()
+```
+
+<br><br>
+
+## STEP 4. How good is our model? {#Reg26_Fit}
+
+### The `ols_regress()` model summary
+
+There are lots of ways to get the results of a regression model in R. One I like is the `ols_regress()` command in the `olsrr` package. You apply the command to the MODEL you just made, not to the original table of data.
+
+```{r reg2026-ols}
+ols_regress(MyModel)
+```
+
+The output contains three tables: Model Summary (top), ANOVA (middle) and Parameter Estimates (bottom). I have circled the numbers that we need in the example below. It is an illustration of the layout, not the Chicago results; use the live output above for your numbers.
+
+![Annotated ols_regress example showing R-squared, RMSE, ANOVA sums of squares, intercept, slope, t and significance.](index_images/im_Reg26_OLSannotated.png){width="100%"}
+
+```{r reg2026-metrics, include=FALSE}
+S <- summary(MyModel)
+A <- anova(MyModel)
+SSreg <- A[1, "Sum Sq"]
+SSres <- A[2, "Sum Sq"]
+SStot <- SSreg + SSres
+MSE <- SSres / df.residual(MyModel)
+RMSE <- sqrt(MSE)
+R2 <- S$r.squared
+t_slope <- S$coefficients[2, "t value"]
+p_slope <- S$coefficients[2, "Pr(>|t|)"]
+```
+
+### A meaningful slope (effect size)
+
+Find the `Beta` column in the Parameter Estimates table. The first row is the intercept and the second row is the slope. **Make sure you include the units when you explain them.**
+
+My slope is `r round(b1, 3)` percentage points of workers working from home per percentage point of households with broadband. In context, this means that for two tracts differing by one percentage point in broadband subscription, my model predicts a `r round(abs(b1), 3)` percentage-point `r if (b1 >= 0) "increase" else "decrease"` in the percentage of workers working from home in the tract with more broadband.
+
+Is this a meaningful difference in real life? I find it easier to think about a bigger change in x. For example, compare tracts with 80% and 90% of households having broadband. My model predicts a difference of `r round(10*b1, 2)` percentage points in working from home. Is that a large difference in this context? Compare it to the range of y in our scatterplot and the RMSE below. A statistically significant slope can still be too small to be useful.
+
+### The intercept
+
+My intercept is `r round(b0, 3)`%. This means that when 0% of households in a tract have broadband, the model predicts that `r round(b0, 3)`% of its workers would work from home. `r if(b0 < 0 || b0 > 100) "That prediction is outside the possible range of percentages, so it is not physically meaningful." else "This is the value where the fitted line crosses the y-axis."`
+
+But look at the range of broadband values in our data:
+
+```{r reg2026-range}
+range(Census.sf$percent_housebroadband)
+```
+
+`r if (min(Census.sf$percent_housebroadband) > 0) "Zero is outside the range of the data. I would not use this intercept as a realistic prediction for a tract with no broadband: it is an extrapolation." else "Zero is in the observed range. Check how many tracts are close to zero and whether the intercept gives a sensible percentage."` The intercept is needed to position the line even if its real-world interpretation is limited. Linear regression can also predict percentages outside 0–100, so be careful when predicting outside the observed range.
+
+### How big are the model's mistakes? MSE and RMSE
+
+Remember that we found the line by minimising the sum of squared residuals. If I want a measure of how far the points are from the line, I can use the **mean squared error (MSE)**. In the regression ANOVA table, we calculate it by dividing the residual sum of squares by the residual degrees of freedom (n − 2, because we estimated a slope and an intercept).
+
+**MSE = Residual sum of squares / (n − 2)**
+
+The units of MSE are squared percentage points, which are difficult to explain in context. Take the square root to get back to the original units of y:
+
+**RMSE = √MSE**
+
+```{r reg2026-rmse}
+# Calculate the regression RMSE from the ANOVA table
+anova(MyModel)["Residuals", "Mean Sq"]
+sqrt(anova(MyModel)["Residuals", "Mean Sq"])
+```
+
+My MSE is `r round(MSE, 2)` squared percentage points and my RMSE is `r round(RMSE, 2)` percentage points. Thus the typical scale of the model's mistakes when predicting the percentage of workers who work from home is about `r round(RMSE, 1)` percentage points. This is a measure of the size of the residuals; it does not mean that every tract is within this distance of the line.
+
+*Note:* You may also see RMSE defined as the square root of the mean of squared prediction errors (divide by n). Here I use the regression residual standard error convention, dividing by n − 2, to match the corrected `ols_regress()` output and the ANOVA table. Both give similar numbers in a large dataset. This is an in-sample measure of fit; prediction on new data needs a separate assessment.
+
+### How much of the variability can we explain? R-squared
+
+Suppose I knew nothing about the broadband percentage in a tract. A very simple model would predict the same thing for every tract: the mean percentage of workers who work from home (`r round(mean(Census.sf$percent_workhome), 2)`%). How much better is our regression model than that?
+
+The ANOVA table (ANalysis Of VAriance) helps us answer that question. It splits the total sum of squared differences of y from its mean into two parts:
+
+- **Regression sum of squares:** the amount accounted for by the line of best fit.
+- **Residual sum of squares:** the amount left over (the mistakes).
+
+**Total sum of squares = Regression sum of squares + Residual sum of squares**
+
+```{r reg2026-anova}
+anova(MyModel)
+```
+
+In the `ols_regress()` ANOVA table, look down the Sum of Squares column. Divide the Regression number by the Total number:
+
+**R² = Regression sum of squares / Total sum of squares**
+
+**R² = 1 − (Residual sum of squares / Total sum of squares)**
+
+**R² = `r round(SSreg, 1)` / `r round(SStot, 1)` = `r round(R2, 3)`**
+
+```{r reg2026-r2}
+summary(MyModel)$r.squared
+```
+
+In my example, the model accounts for `r round(100*R2, 1)`% of the variation in the percentage of workers working from home between Chicago census tracts. The remaining `r round(100*(1-R2), 1)`% of variation is left unexplained by this straight-line model. An R² of 1 would mean every tract is on the line; an R² of 0 would mean the fitted model offers no improvement in squared error over guessing the mean (for this model with an intercept).
+
+**What is the difference between RMSE and R-squared?** RMSE tells me about the size of my mistakes in the original units (percentage points). R² tells me what proportion of the variation in y the model has accounted for; it has no units. Neither statistic tells me whether the errors have a spatial pattern.
+
+### Is the slope significantly different from zero?
+
+Imagine a straight line with a slope of zero. It would be horizontal: knowing the value of x would not change our prediction of y. We want to test whether the slope of our relationship is significantly different from zero.
+
+Here is the hypothesis test I would write out for my example:
+
+- **H0:** The slope is zero. There is no linear relationship between the percentage of households with broadband and the percentage of workers working from home across census tracts in Chicago.
+- **H1:** The slope is not zero. There is a linear relationship between the two percentages across census tracts in Chicago.
+- **Significance level:** 0.05.
+
+The test statistic tells us how many standard errors our estimated slope is from zero:
+
+**t = (b₁ − 0) / SE(b₁)**
+
+Find the row for your predictor in the Parameter Estimates table. The `t` column contains the test statistic, and `Sig` contains the two-sided p-value. You can also get these from `summary(MyModel)`.
+
+- **Test statistic:** t = `r round(t_slope, 3)` (degrees of freedom = `r df.residual(MyModel)`).
+- **p-value:** `r format.pval(p_slope, digits=3, eps=1e-16)` (if the printed table says 0.000, it is a small rounded value, not zero).
+- **Conclusion:** `r if (p_slope < .05) "I reject H0. Under the assumptions of simple linear regression, there is evidence of a non-zero linear relationship between broadband and working from home across Chicago census tracts." else "I fail to reject H0. Under the assumptions of simple linear regression, I do not have sufficient evidence of a non-zero linear relationship between broadband and working from home across Chicago census tracts."`
+
+This is a two-sided test. A small p-value does not tell me how steep the slope is, how close the points are to the line, or whether broadband caused people to work from home. **We also need to check the assumptions behind that p-value.**
+
+<br><br>
+
+## STEP 5. Checking the assumptions (LINE) {#Reg26_LINE}
+
+Linear regression makes four assumptions about the relationship and the errors. We can use the residuals (the model's mistakes) to help assess them. Remember LINE:
+
+| Assumption | What it means | How I will check it |
+|:--|:--|:--|
+| **L**inearity | The mean response can be described by a straight line | Residual vs fitted plot |
+| **I**ndependence | The errors for different tracts are independent | Map, Moran's I, LISA |
+| **N**ormality | The errors have an approximately normal distribution | Q-Q plot and histogram |
+| **E**qual variance | The errors have the same variance across the fitted line | Residual vs fitted plot |
+
+We will leave independence until last because we are working with spatial data. We cannot assess spatial independence from an ordinary residual plot because the plot does not tell us where the tracts are.
+
+### Linearity
+
+The fitted line should capture the general trend in y. We can check this by plotting the residuals against the fitted values. The x-axis is the percentage of workers that the model predicts will work from home; the y-axis is the residual in percentage points.
+
+![Linearity: compare a residual cloud with a curved residual pattern.](index_images/im_T10_linearity.png){width="90%"}
+
+```{r reg2026-resid-fit, fig.width=7, fig.height=5}
+ols_plot_resid_fit(MyModel)
+```
+
+**What to look for:** a cloud of points centred roughly on zero across the whole x-axis. If I can see a bend or a curve, the line is systematically too high in some parts of the scatterplot and too low in others. A straight line might not be a suitable description of the mean relationship.
+
+```{r reg2026-residual-evidence, echo=FALSE}
+# Descriptive checks to support reading the plots; these are not formal tests.
+Diag <- data.frame(Fitted = fitted(MyModel), Residual = residuals(MyModel))
+DiagGroups <- Diag %>% mutate(group = ntile(Fitted, 5)) %>%
+  group_by(group) %>% summarise(Fitted = median(Fitted),
+                                 MeanResidual = mean(Residual),
+                                 SD = sd(Residual), .groups = "drop")
+knitr::kable(DiagGroups, digits=2, col.names=c("Group", "Median fitted (%)", "Mean residual (pp)", "Residual SD (pp)"))
+```
+
+In my model, the mean residuals in five successive groups from low to high fitted values are `r paste(round(DiagGroups$MeanResidual, 2), collapse=", ")` percentage points. `r if (all(DiagGroups$MeanResidual[c(1,5)] > 0) && mean(DiagGroups$MeanResidual[2:4]) < 0) "The two ends have positive mean residuals and the middle has a negative mean residual, suggesting some curvature." else if (all(DiagGroups$MeanResidual[c(1,5)] < 0) && mean(DiagGroups$MeanResidual[2:4]) > 0) "The two ends have negative mean residuals and the middle has a positive mean residual, suggesting some curvature." else "The grouped means do not show a simple U-shaped pattern; inspect the residual plot for other bends or systematic departures from zero."` Compare these departures with the RMSE of `r round(RMSE, 2)` percentage points and look at the plot before deciding whether linearity is a reasonable approximation.
+
+### Normality
+
+We are asking whether the errors follow an approximately normal (bell-shaped) distribution. We are NOT asking if the original x or y variables are normally distributed.
+
+![Normality: compare a roughly normal residual distribution and Q-Q plot with departures from normality.](index_images/im_T10_Normality.png){width="90%"}
+
+```{r reg2026-normal-qq, fig.width=7, fig.height=5}
+ols_plot_resid_qq(MyModel)
+```
+
+```{r reg2026-normal-hist, fig.width=7, fig.height=5}
+ols_plot_resid_hist(MyModel)
+```
+
+**What to look for:** In a Q-Q plot, the points should follow the diagonal line. Bends and points far away from the line (particularly at the ends) suggest the residual distribution differs from normal. In the histogram, I look for a roughly symmetric bell-shaped distribution.
+
+```{r reg2026-normal-evidence, echo=FALSE}
+e <- residuals(MyModel)
+q <- quantile(e, c(.025,.25,.5,.75,.975))
+skew <- mean((e-mean(e))^3) / mean((e-mean(e))^2)^(3/2)
+```
+
+The median residual is `r round(q[3], 2)` percentage points, and the middle 95% of residuals range from `r round(q[1], 2)` to `r round(q[5], 2)` percentage points. `r if (skew > .5) "The distribution has a longer or heavier positive side (positive skew), so normality may be questionable." else if (skew < -.5) "The distribution has a longer or heavier negative side (negative skew), so normality may be questionable." else "The residuals have relatively little skew; I would also check the Q-Q plot for departures in the tails or other non-normal shapes."` The skew description uses 0.5 as a rough descriptive guide, not a test. Use the two plots to assess the size of departures from normality.
+
+<details>
+<summary>Optional: a formal normality test</summary>
+
+```{r reg2026-normal-test}
+ols_test_normality(MyModel)
+```
+
+The null hypothesis for the Shapiro-Wilk test is that the residuals come from a normal distribution; the alternative is that they do not. In a large dataset a small departure can produce a very small p-value. Here, spatial dependence and fitting the model also affect the interpretation of a formal residual normality test. I would use the Q-Q plot and histogram to judge the nature and size of any departures.
+
+</details>
+
+### Equal variance (homoscedasticity)
+
+We want the variance of the errors to be roughly the same for all fitted values. For example, does my model tend to make larger mistakes when it predicts a high percentage of workers who work from home?
+
+![Equal variance: compare an even band of residuals with a fan or funnel.](index_images/im_T10_variance.png){width="90%"}
+
+We use EXACTLY the same residual vs fitted plot as we did for linearity. This time, ignore the shape of the centre of the cloud and look at its vertical spread.
+
+```{r reg2026-variance, fig.width=7, fig.height=5}
+ols_plot_resid_fit(MyModel)
+```
+
+**What to look for:** an even band of points across the plot. A fan or funnel suggests the errors have different variances (heteroscedasticity).
+
+The residual standard deviations in the five fitted-value groups in the table above are `r paste(round(DiagGroups$SD, 2), collapse=", ")` percentage points. The group with the largest spread has about `r round(max(DiagGroups$SD)/min(DiagGroups$SD), 1)` times the residual SD of the group with the smallest spread. `r if (max(DiagGroups$SD)/min(DiagGroups$SD) >= 2) "That is a noticeable difference in spread, so I would be concerned about equal variance and check the plot for a fan or other changes in spread." else "The grouped spreads are within a factor of two of each other; inspect the plot to see whether the changes are systematic and whether equal variance seems reasonable."` This ratio is a descriptive guide, not a formal cut-off for passing the assumption.
+
+<details>
+<summary>Optional: a formal equal-variance test</summary>
+
+```{r reg2026-variance-test}
+ols_test_f(MyModel)
+```
+
+H0: the error variance is constant. H1: the error variance is not constant in the way tested by this test. A small p-value is evidence against equal variance if the test assumptions hold. This test assumes independent errors, so we need to check spatial independence before relying on it.
+
+</details>
+
+Real data is never perfect. In your report, describe what you actually saw in each plot, explain whether it raises a concern about the relevant assumption, and say why. Normality and equal variance affect the usual significance tests and confidence intervals; a curved relationship may also mean our straight line makes systematically poor predictions.
+
+<br><br>
+
+## STEP 6. Checking spatial independence {#Reg26_Independence}
+
+### What do we mean by independence?
+
+Suppose I know that the model guessed too low in one census tract. Does this tell me anything about whether it guessed too low in the next tract? If there is spatial autocorrelation in the errors, we have evidence against the independence assumption.
+
+![Illustrative residual maps: a scattered pattern and a clustered pattern. Red denotes underprediction; blue denotes overprediction.](index_images/im_Reg26_Independence.png){width="90%"}
+
+### Add the predictions and residuals to our data
+
+We already have a column of the observed percentages in `Census.sf`. I now add two new columns. Because I removed missing data BEFORE fitting the model, each prediction and residual matches the corresponding tract. Do not sort or filter the data between fitting your model and adding these columns.
+
+```{r reg2026-add-resid}
+Census.sf$Predicted <- predict(MyModel)
+Census.sf$Residual  <- residuals(MyModel)
+```
+
+### Map the residuals
+
+Remember: residual = actual - predicted. On my map, red tracts have positive residuals (the model's guesses are too LOW). Blue tracts have negative residuals (the model's guesses are too HIGH). White is close to zero. I use a diverging colour scale centred on zero so that we can compare mistakes on either side of zero.
+
+```{r reg2026-residual-map, fig.width=7, fig.height=6}
+tmap_mode("view")
+
+tm_shape(Census.sf) +
+  tm_polygons(fill        = "Residual",
+              fill_alpha  = 0.6,
+              col         = NULL,
+              id          = "NAME",
+              fill.scale  = tm_scale_continuous(values = "-brewer.rd_bu", midpoint = 0),
+              fill.legend = tm_legend(title = "Residual (percentage points)"))
+```
+
+Zoom in to the map and click on tracts. Are the red and blue areas scattered across the city, or can you see clusters of tracts where the model keeps making the same kind of mistake? Are there patterns across the city that the broadband percentage has not accounted for?
+
+### Get the spatial weights
+
+We need to decide who is a neighbour of whom. In this case I am using first-order ROOK contiguity (two tracts are neighbours if they share an edge) and row-standardised weights, exactly as in Lab 6. Each neighbour gets an equal share of the weight for a tract, so the spatial lag is the average of its neighbours' residuals.
+
+```{r reg2026-weights}
+NeighbourMatrix <- st_contiguity(Census.sf, queen = FALSE)
+WeightsMatrix   <- st_weights(NeighbourMatrix, style = "W", allow_zero = TRUE)
+
+# Check there are no tracts with zero neighbours
+# (if there are, return to the data preparation step and refit the model)
+stopifnot(all(spdep::card(NeighbourMatrix) > 0))
+table(spdep::card(NeighbourMatrix))
+```
+
+```{r reg2026-neighbour-map, fig.width=6, fig.height=5}
+plot(st_geometry(Census.sf), border = "grey")
+plot(NeighbourMatrix, st_geometry(Census.sf), col = "black",
+     lwd = 1, cex = .2, add = TRUE)
+```
+
+### Moran's scatterplot
+
+This is the same analysis as in Project 2, but this time the variable we are looking at is the RESIDUAL column. I am using my new `sfdepmap` package.
+
+```{r reg2026-moran-plot, fig.width=7, fig.height=6}
+moran_scatterplot(data        = Census.sf,
+                  variable    = "Residual",
+                  label       = "NAME",
+                  neighbours  = NeighbourMatrix,
+                  weights     = WeightsMatrix,
+                  standardise = FALSE,
+                  annotate    = TRUE,
+                  palette     = 2,
+                  title       = "Residuals: work from home model")
+```
+
+- **High-High:** a high residual surrounded by high residuals on average (model tends to guess too low).
+- **Low-Low:** a low residual surrounded by low residuals on average (model tends to guess too high).
+- **High-Low / Low-High:** a tract whose residual is in the opposite direction to the average of its neighbours.
+
+The slope of the Moran scatterplot is Moran's I with these row-standardised weights and no islands. A positive slope suggests that neighbouring residuals tend to be similar; a negative slope suggests that they tend to be dissimilar. The quadrants show the direction of the local pattern; they do not tell us by themselves if the pattern is statistically significant.
+
+### Global Moran's I hypothesis test
+
+Here is the familiar test from Lab 6, using `sfdep`:
+
+```{r reg2026-moran-ordinary}
+MoranOrdinary <- global_moran_test(x = Census.sf$Residual,
+                                   nb = NeighbourMatrix,
+                                   wt = WeightsMatrix,
+                                   zero.policy = TRUE,
+                                   alternative = "two.sided",
+                                   randomization = TRUE)
+MoranOrdinary
+```
+
+There is a small complication when testing residuals from a regression model. We used the data to fit the line, which puts mathematical constraints on the residuals. So I will also show you a version of Moran's I specifically designed for linear regression residuals. It calculates the same observed I, but uses an expected value and variance that take the fitted model into account. I will use this p-value for my conclusion. ([spdep documentation](https://r-spatial.github.io/spdep/reference/lm.morantest.html))
+
+```{r reg2026-moran-model}
+# Convert the same rook neighbours to spdep's weights format
+MyListw <- spdep::nb2listw(NeighbourMatrix, style = "W", zero.policy = TRUE)
+
+# Moran's I test for regression residuals
+MoranResidual <- spdep::lm.morantest(MyModel, MyListw,
+                                      alternative = "two.sided",
+                                      zero.policy = TRUE)
+MoranResidual
+```
+
+```{r reg2026-moran-values, include=FALSE}
+Iobs <- unname(MoranResidual$estimate[1])
+Iexp <- unname(MoranResidual$estimate[2])
+Iz <- unname(MoranResidual$statistic)
+Ip <- MoranResidual$p.value
+```
+
+- **H0:** The regression errors have no spatial autocorrelation across Chicago census tracts, given our definition of neighbours and the fitted model.
+- **H1:** The regression errors have spatial autocorrelation (positive or negative) across Chicago census tracts.
+- **Significance level:** 0.05.
+- **Observed Moran's I:** `r round(Iobs, 3)` (expected under H0: `r round(Iexp, 3)`).
+- **Test statistic:** Standard deviate (z) = `r round(Iz, 3)`.
+- **p-value:** `r format.pval(Ip, digits=3, eps=1e-16)`.
+- **Conclusion:** `r if (Ip < .05) paste0("I reject H0. There is evidence of ", if (Iobs > Iexp) "positive" else "negative", " spatial autocorrelation in the regression errors across Chicago under the test assumptions.") else "I fail to reject H0. I do not have sufficient evidence of spatial autocorrelation in the regression errors at the scale of rook neighbours."`
+
+`r if (Ip < .05) "This is evidence against the independence assumption. I would be cautious about the original slope p-value and confidence intervals, because they were calculated assuming independent errors." else "I have not found evidence against spatial independence using this test and definition of neighbours. This does not prove that the errors are independent at every spatial scale."` The test also relies on the usual error assumptions under H0, including constant variance, so interpret it alongside the other diagnostics.
+
+### LISA map of the residuals
+
+The global Moran's I tells me about spatial autocorrelation across the WHOLE city. A LISA map (Local Moran's I) helps me find WHERE neighbouring tracts have similar residuals, and where a tract has a very different residual from its neighbours.
+
+```{r reg2026-lisa, fig.width=7, fig.height=6}
+lisa_map(data         = Census.sf,
+         variable     = "Residual",
+         label        = "NAME",
+         neighbours   = NeighbourMatrix,
+         weights      = WeightsMatrix,
+         significance = 0.05,
+         nsim         = 499,
+         seed         = 364,
+         palette      = 2,
+         mode         = "view",
+         title        = "LISA of residuals: work from home model",
+         data_source  = "ACS 2020–2024")
+```
+
+*Use `mode = "plot"` for a static map.* The seed allows me to reproduce the local permutation results. The `significance` threshold is 0.05; the map highlights local patterns significant at that threshold.
+
+- **High-High:** clusters of high residuals (in this example, positive residuals on average). The model tends to UNDERpredict working from home.
+- **Low-Low:** clusters of low residuals (negative residuals on average). The model tends to OVERpredict working from home.
+- **High-Low and Low-High:** spatial outliers. The tract and its neighbours tend to have opposite kinds of error.
+- **Not significant:** insufficient evidence to identify a local cluster/outlier at the chosen threshold.
+
+High and low are defined relative to the mean residual (which is zero, apart from rounding, for this OLS model with an intercept). A High-High tract has a positive residual and a positive average of its neighbours; this does not require every individual neighbour to have a positive residual. We are also conducting many local tests, so some tracts will appear significant by chance. Treat these clusters as exploratory, with unadjusted local p-values.
+
+<details>
+<summary>How I found the names and locations of example tracts</summary>
+
+```{r reg2026-lisa-data}
+LISA_Residual.sf <- lisa_map(data        = Census.sf,
+                              variable    = "Residual",
+                              label       = "NAME",
+                              neighbours  = NeighbourMatrix,
+                              weights     = WeightsMatrix,
+                              significance = 0.05,
+                              nsim        = 499,
+                              seed        = 364,
+                              return_data = TRUE)
+```
+
+```{r reg2026-lisa-examples, echo=FALSE}
+# Match by tract label (same data and weights as the map).
+# If no significant cluster of a type exists, report that rather than inventing one.
+L <- st_drop_geometry(LISA_Residual.sf)
+# Package labels may include a hyphen, space or underscore.
+quadrant <- gsub("[^a-z]", "", tolower(as.character(L$Quadrant_sig)))
+hi <- which(quadrant == "highhigh" & L$Residual > 0)
+lo <- which(quadrant == "lowlow" & L$Residual < 0)
+# Directional descriptions from projected tract centres, relative to city extent.
+xy <- st_coordinates(st_centroid(st_geometry(LISA_Residual.sf)))
+citybox <- st_bbox(Census.sf)
+part <- function(i) {
+  xfrac <- (xy[i,1]-citybox["xmin"])/(citybox["xmax"]-citybox["xmin"])
+  yfrac <- (xy[i,2]-citybox["ymin"])/(citybox["ymax"]-citybox["ymin"])
+  paste0(if(yfrac > 2/3) "northern" else if(yfrac < 1/3) "southern" else "central",
+         if(xfrac > 2/3) " and eastern" else if(xfrac < 1/3) " and western" else "", " part of the study area")
+}
+example_text <- function(ii, high) {
+  significant <- length(ii) > 0
+  if (!significant) ii <- which(if(high) L$Residual > 0 else L$Residual < 0)
+  if (!length(ii)) return("No tract has a residual of this sign.")
+  i <- ii[which.max(abs(L$Residual[ii]))]
+  # return_data retains the label column; use NAME if present.
+  nm <- if ("NAME" %in% names(L)) as.character(L$NAME[i]) else {
+    # geometry match works if the package renamed the label column
+    hit <- st_equals(LISA_Residual.sf[i,], Census.sf)[[1]]
+    if(length(hit)) Census.sf$NAME[hit[1]] else "See the interactive map for the tract ID"
+  }
+  paste0(nm, " in the ", part(i),
+         if(significant) paste0(", is an example of a significant ", if(high) "High-High" else "Low-Low", " tract.")
+         else ", is an example of a large residual (no significant cluster of this type was identified).",
+         " Its residual is ",
+         round(L$Residual[i],2), " percentage points. The model's guess was too ",
+         if(high) "low." else "high.")
+}
+HighExample <- example_text(hi, TRUE)
+LowExample <- example_text(lo, FALSE)
+```
+
+</details>
+
+**My geographical interpretation:**
+
+- **Where the model guesses too low:** `r HighExample`
+- **Where the model guesses too high:** `r LowExample`
+
+Find these tracts on your interactive map and look at the adjacent tracts. The directions above refer to the relative position within the study area; use the basemap to identify neighbourhoods, streets or other named places and describe the extent of the clusters. A significant cluster of residuals tells me where the broadband model has missed a spatial pattern. It does not tell me why. For example, I might investigate the kinds of jobs available to workers, household income or differences in internet use in these areas as a next step.
+
+<br><br>
+
+## STEP 7. Putting it all together {#Reg26_Conclusion}
+
+Here is the sort of summary I would write for my model, based on the numerical results. I would accompany it with my scatterplot, residual plots and maps, and my observations from the LINE section above.
+
+*I fitted a simple linear regression model to predict the percentage of workers who work from home in `r nrow(Census.sf)` Chicago census tracts from the percentage of households with broadband. For a difference of one percentage point in broadband, my model predicts a change of `r round(b1,3)` percentage points in working from home. The intercept is `r round(b0,3)`%, the predicted work-from-home percentage for a tract with zero broadband. My model accounts for `r round(100*R2,1)`% of the variation in working from home between tracts, and the RMSE is `r round(RMSE,2)` percentage points. The two-sided test on the slope gives t = `r round(t_slope,2)` and p = `r format.pval(p_slope, digits=3, eps=1e-16)` under the ordinary regression assumptions. The residual Moran's I is `r round(Iobs,3)` (p = `r format.pval(Ip, digits=3, eps=1e-16)`). `r if(Ip < .05) "There is evidence that the independence assumption is broken, so I would be cautious about the ordinary regression significance test. I would investigate the spatial patterns in the residual map before using the model to inform decisions." else "I did not find evidence against independence at the scale of rook neighbours; I would also consider the other LINE diagnostics before relying on the ordinary regression significance test."`*
+
+If you are writing your own report, also include a sentence for each of the other LINE assumptions (what plot you used, what you saw, and whether the assumption seems reasonable), the full hypothesis tests, and the named parts of the city where your model predicts too high and too low. Think about what the slope and RMSE mean in the context of your experiment. There is no single statistic that tells us whether a regression model is useful.
+
+**Further reading**
+
+- Jason Wong, [Linear Regression Explained](https://towardsdatascience.com/linear-regression-explained-1b36f97b7572/).
+- Dr G's [Simple Linear Regression tutorial for STAT-462](https://psu-spatial.github.io/Stat462-2026/T11_SLR.html).
+- [olsrr documentation](https://olsrr.rsquaredacademy.com/reference/ols_regress).
+- [spdep: Moran's I test for regression residuals](https://r-spatial.github.io/spdep/reference/lm.morantest.html).
+- [sfdepmap](https://psu-spatial.r-universe.dev/sfdepmap).

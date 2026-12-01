@@ -1,6 +1,6 @@
 ---
 title: "R code example"
-date: "2026-11-17"
+date: "2026-12-01"
 output:
   rmdformats::robobook:
     highlight: kate

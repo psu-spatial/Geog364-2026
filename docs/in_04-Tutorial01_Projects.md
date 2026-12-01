@@ -59,32 +59,32 @@ Watch this video to find out more: (4 mins)
 
 ## Projects on your desktop {#T1_ProjectsDesktop}
 
-1.  Make a folder called GEOG-364 in an easy to access location on your computer.
-    -   This is where all of your labs will live for this course.  \
-2.  Inside this, make a folder called Lab 1 (or Lab 2, Lab 3 etc).You should put all your data and all your code in this relevant folder for each lab. DO NOT LEAVE ANYTHING IN DOWNLOADS! \
+1.  Make a folder called GEOG-364 in an easy to access location on your computer. This is where all of your labs will live for this course.  
+    
+<br>
+
+2.  Inside this, make a folder called Lab 1 (or Lab 2, Lab 3 etc).  Put any code and data required for this lab (from canvas) into this folder.
+
+<br>
+
 3.  Now open R-studio (NOT R!). You should have updated to the most recent version <br>
 
 <img src="./index_images/im_T1_StartupLogos.png" alt="" width="80%" style="display: block; margin: auto;" />
 
-Steps 3-7 are shown graphically in the figures below. If you are new to this, follow them slowly.
+<br>
 
-4.  Go to the Main File menu at the [very top left]{.underline} and click `New Project` <br>\
+4.  To make a project, go to the Main File menu at the [very top left]{.underline} and click `New Project` <br>\
 
 5.  Then click `Existing Directory` <br>\
 
 <img src="./index_images/im_T1_Projectcreation1.png" alt="" width="100%" />
 
-6.  You will be asked to find your Lab 1 folder on your computer. Find it and click open,
+6.  Click browse, then find your Lab 1 folder on your computer. Find it and click open. You do not need to select a specific file inside it. just go inside the folder and click open.
 
 <img src="./index_images/im_T1_Projectcreation2.png" alt="" width="100%" />
 
-7.  Check that the address looks right.
 
-8.  Finally, press `Create Project`.  Your screen should subtly change (see below) <br>\
-
-<img src="./index_images/im_T1_Projectcreation3.png" alt="" width="1272" />
-
-<br>
+7.  Finally, press `Create Project`.  Your screen should subtly change (see below) <br>
 
 ------------------------------------------------------------------------
 
@@ -96,7 +96,7 @@ If you have any errors, this will be the first thing I check, so you may as well
 
 -   R will change slightly. If you look at the top of the screen in the title bar, it should say something like *Lab1 - R Studio* at the top and at the top of each quadrant
 
--   The Files tab should now show your project folder. Essentially, R-Studio is now "looking" inside your Lab 1 folder, making it easier to find your data and output your results. (for people who have used R before, you no longer need to setwd() or write the location on your data).
+-   The Files tab should now show your project folder. R-Studio is now "looking" inside your Lab 1 folder, making it easier to find your data and output your results. (for people who have used R before, you no longer need to setwd() or write the location on your data).
 
 - The icon at the bottom of your screen will have changed.
 
@@ -105,14 +105,6 @@ If you have any errors, this will be the first thing I check, so you may as well
 <p class="caption">(\#fig:im-T1-Projectcheck)How to check you are in a project</p>
 </div>
 
-<br>
-
--   If you want one final check, try typing this command into the console (INCLUDING THE EMPTY PARENTHESES/BRACKETS), press enter and see if it prints out the location of your Lab folder on your computer. If not, talk to an instructor.
-
-
-``` r
-getwd()
-```
 
 <br>
 
@@ -122,13 +114,13 @@ getwd()
 
 ### Returning to your lab project
 
-OK, let's imagine that you get halfway through your lab and your computer dies. How do you get back to your Lab work? Try this now. Close down R-Studio.
+Imagine that you get halfway through your lab and your computer dies. How do you get back to your Lab work? Try this now. Close down R-Studio.
 
 There are two ways to reopen a lab project. Lets use an example of Lab 1.
 
 #### From your computer
 
-1.  Instead navigate on your computer to your *GEOG364/Lab1* folder.
+1.  Don't open R-Studio! Instead , navigate on your computer to your *GEOG364/Lab1* folder.
 
 3.  Double click on the `Lab1.RProj` file. *Look for the RPROJ file type!* DO NOT DOUBLE CLICK THE RMD FILE
 
@@ -141,6 +133,9 @@ This will reopen R-Studio for that specific lab, so you can continue where you l
 Alternatively you can open R-Studio, 
 
  - Then navigate to File → Open Project and find the .RProj file for your lab.
+ 
+ <br> 
+ 
  - OR, look at File → Recent projects and you might just see your lab there, especially if you have worked on it recently.
  
 <img src="./index_images/im_T1_Projectopen_inside1.png" alt="" width="100%" />

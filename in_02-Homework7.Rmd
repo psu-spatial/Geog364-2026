@@ -1,0 +1,22 @@
+
+# Lab 7 - Regression part 2 {.unnumbered}
+
+```{css, echo=FALSE, file="projectlab.css"}
+```
+
+```{r, include=FALSE, echo=FALSE, warning=FALSE, message=FALSE}
+# None of the student code on this page is run when the book is built
+# (every chunk is eval=FALSE), so no libraries or census key are needed here.
+knitr::opts_chunk$set(message = FALSE, warning = FALSE)
+```
+
+
+
+## About lab 7 {.unnumbered}
+
+In this lab you will practice your skills in understanding the R output. But.. you will not be using R-studio.
+
+Go to canvas!
+
+ - https://psu.instructure.com/courses/2465664/assignments/18709085/ 
+ 

@@ -1,0 +1,162 @@
+---
+title: "Lab 6"
+author: "YOUR_EMAILID"
+date: "`r Sys.Date()`"
+output:
+  rmdformats::html_clean:
+    highlight: kate
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, cache = FALSE, message = FALSE, warning = FALSE)
+```
+
+# A. Experiment overview
+
+**Is education worth it?**
+
+- **Question:** I believe that the percentage of people (aged 15+) in a census tract who have an income of at least \$75,000 can be predicted by the percentage of people (aged 25+) who hold a bachelor's degree or higher.
+
+- **Response variable:**
+
+  - The percentage of people (aged 15+) per census tract who have an annual income of at least \$75,000.
+
+- **Predictor variable:**
+
+  - The percentage of people (aged 25+) per census tract who hold a bachelor's degree or higher.
+
+- **Study area:**
+
+  - The City of Chicago, Illinois.
+
+# B. Set-Up
+
+## Step 1. Set overall parameters
+
+### [1A] Libraries
+
+```{r}
+library(tidyverse)   # data wrangling and plots
+library(tidycensus)  # download census data (needs a census API key)
+library(tigris)      # download census boundaries
+library(sf)          # spatial data
+library(sfdep)       # neighbours, LISA and Getis-Ord
+library(tmap)        # maps
+library(plotly)      # interactive plots
+library(olsrr)       # regression summaries and residual plots
+library(dplyr)       # regression summaries and residual plots
+```
+
+### [1B] Functions
+
+```{r}
+source("DrGAutocorrelation_Functions.R")
+```
+
+## Step 2. Get/install Census API key
+
+You shouldn't add anything in your report here. This is something you need to do in the console.
+
+## Step 3. Download census data
+
+### [3A] Variable list
+
+### [3B] Code
+
+### [3C] Margins of error
+
+Write down the estimated total number of housing units in Census Tract 27; Macon County; Illinois, AND the margin of error on that estimate. Then explain what those two numbers mean together.
+
+### [3D] Code
+
+## Step 4. Download Borders/Domain
+
+### [4A] Code
+
+### [4B] Code
+
+### [4C] Code
+
+# C. Data wrangling
+
+## Step 5. Geographic/variable selection
+
+### [5A] Code
+
+### [5B] Explain what the code does
+
+(at least 100 words)
+
+<br>
+
+## Step 6. Account for missing data
+
+### [6A] Code
+
+### [6B] Island explanation
+
+<br>
+
+## Step 7. Calculate spatial weights
+
+### [7A] Neighbour code
+
+### [7B] Neighbour Map
+
+### [7C] Weights code
+
+**CHECKPOINT:** You should have Census.sf (789 rows, 13 columns), a NeighbourMatrix and a WeightsMatrix.
+
+# D. Maps/LISA/Getis
+
+## Step 8. Initial maps
+
+### [8A] Initial map of the response variable
+
+### [8B] LISA and Getis-Ord maps
+
+### [8C] Describe the difference
+
+<br>
+
+# E. Regression
+
+## Step 9. Relationships
+
+### [9A] Scatterplot no line of best fit
+
+<br>
+
+### [9B] Discussion of causality/prediction
+
+<br>
+
+## Step 10. Simple Linear Regression
+
+### [10A] Model summaries
+
+Fit the model, write out the equation, add the line of best fit to a scatterplot, and print the olsrr model summary.
+
+### [10B] Interpret the line of best fit
+
+- "Effect size" (Slope) with units
+
+- Whether it is 'significant' (via the olsrr model summary)
+
+- R2 (via the olsrr model summary)
+
+### [10C] Residuals/LINE
+
+- Residual plots
+
+- Linearity, Normality and Equal variance
+
+- Moran's I/LISA of the residuals
+
+- Independence
+
+# F. Reflection
+
+- What additional variables might improve the model, based on your output?
+
+- What does it mean to break independence?
